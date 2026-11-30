@@ -23,6 +23,23 @@
         to { visibility: visible; }
       }
     </style>
+    <script>
+      // Set lang before React loads. The persisted shape is the Zustand JSON
+      // { state: { locale }, version }, but older/plain shapes are tolerated.
+      // Only supported locales are applied — never trust arbitrary strings.
+      (() => {
+        const supported = ["en", "pt-BR", "es"];
+        try {
+          const stored = localStorage.getItem("codeden.locale");
+          if (!stored) return;
+          const parsed = JSON.parse(stored);
+          const locale = parsed?.state?.locale ?? parsed?.locale ?? (typeof parsed === "string" ? parsed : null);
+          if (supported.includes(locale)) document.documentElement.lang = locale;
+        } catch {
+          // Malformed or blocked storage: the store applies the locale on mount.
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root">

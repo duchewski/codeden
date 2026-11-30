@@ -6,53 +6,53 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { chime } from "@/lib/attention/chime";
 import { platform } from "@/lib/platform";
+import { useTranslation } from "@/stores/locale";
 import { SettingRow, SettingsSection, useSettings } from "./settings-ui";
 
-/** The inbox categories (`InboxItem.notify`) and what each covers. */
-const CATEGORIES: { id: InboxNotify; label: string; help: string }[] = [
-  {
-    id: "needs_you",
-    label: "Needs you",
-    help: "PRs only a person can merge, factory decisions it flagged for you, conflicts, budget alerts.",
-  },
-  {
-    id: "failure",
-    label: "Failures",
-    help: "Your sessions' failed runs, a paused factory loop, a regression, a worktree that couldn't be removed.",
-  },
-  {
-    id: "factory",
-    label: "Factory activity",
-    help: "What the factory handles itself: its decisions, the PRs it reviews and merges, its sessions' failures, the daily digest.",
-  },
-  {
-    id: "automation",
-    label: "Automations",
-    help: "Automation results and triage decisions.",
-  },
-];
-
 export function NotificationSettings() {
+  const { t } = useTranslation();
   const { settings, update } = useSettings();
   const [permission, setPermission] = useState(platform.notificationPermission());
   const categories = settings.notifications.categories;
+
+  /** The inbox categories (`InboxItem.notify`) and what each covers. */
+  const CATEGORIES: { id: InboxNotify; label: string; help: string }[] = [
+    {
+      id: "needs_you",
+      label: t("notifications.categories.needs_you.label"),
+      help: t("notifications.categories.needs_you.help"),
+    },
+    {
+      id: "failure",
+      label: t("notifications.categories.failure.label"),
+      help: t("notifications.categories.failure.help"),
+    },
+    {
+      id: "factory",
+      label: t("notifications.categories.factory.label"),
+      help: t("notifications.categories.factory.help"),
+    },
+    {
+      id: "automation",
+      label: t("notifications.categories.automation.label"),
+      help: t("notifications.categories.automation.help"),
+    },
+  ];
+
   return (
     <SettingsSection
-      title="Notifications"
-      description="How CodeDen tells you something is waiting."
+      title={t("notifications.section.title")}
+      description={t("notifications.section.description")}
     >
-      <SettingRow
-        label="Toasts"
-        help="In-app toasts for new inbox items in the categories below. Several at once become one toast."
-      >
+      <SettingRow label={t("notifications.toasts.label")} help={t("notifications.toasts.help")}>
         <Switch
           checked={settings.notifications.toasts}
           onCheckedChange={(toasts) => update({ notifications: { toasts } })}
         />
       </SettingRow>
       <SettingRow
-        label="Notify me about"
-        help="For toasts and desktop notifications. Approvals and questions always notify; everything still lands in the inbox."
+        label={t("notifications.categories.label")}
+        help={t("notifications.categories.help")}
         stacked
       >
         <div className="grid gap-2 sm:grid-cols-2">
@@ -78,10 +78,7 @@ export function NotificationSettings() {
           ))}
         </div>
       </SettingRow>
-      <SettingRow
-        label="Sound when an agent needs you"
-        help="A short chime when an approval or a question arrives, even in the background."
-      >
+      <SettingRow label={t("notifications.sound.label")} help={t("notifications.sound.help")}>
         <div className="flex items-center gap-2">
           <Button
             size="sm"
@@ -91,10 +88,10 @@ export function NotificationSettings() {
               chime.play();
             }}
           >
-            <Volume2 /> Test
+            <Volume2 /> {t("notifications.sound.test")}
           </Button>
           <Switch
-            aria-label="Sound when an agent needs you"
+            aria-label={t("notifications.sound.label")}
             checked={settings.notifications.sound}
             onCheckedChange={(sound) => update({ notifications: { sound } })}
           />
@@ -102,14 +99,16 @@ export function NotificationSettings() {
       </SettingRow>
       <SettingRow
         label={
-          platform.capabilities.osIntegration ? "System notifications" : "Browser notifications"
+          platform.capabilities.osIntegration
+            ? t("notifications.browser.label_system")
+            : t("notifications.browser.label_browser")
         }
         help={
           permission === "denied"
-            ? "Blocked in your browser settings."
+            ? t("notifications.browser.blocked")
             : platform.capabilities.osIntegration
-              ? "Shown when the CodeDen window isn't focused."
-              : "Shown when the CodeDen tab isn't focused."
+              ? t("notifications.browser.help_system")
+              : t("notifications.browser.help_browser")
         }
       >
         <div className="flex items-center gap-2">
@@ -119,7 +118,7 @@ export function NotificationSettings() {
               variant="outline"
               onClick={async () => setPermission(await platform.requestNotificationPermission())}
             >
-              <BellRing /> Allow
+              <BellRing /> {t("notifications.browser.allow")}
             </Button>
           )}
           <Switch
@@ -129,18 +128,18 @@ export function NotificationSettings() {
           />
         </div>
       </SettingRow>
-      <SettingRow label="Send a test notification">
+      <SettingRow label={t("notifications.test.label")}>
         <Button
           size="sm"
           variant="outline"
           onClick={() => {
-            toast("Approval needed", { description: "Force push to codeden/fix-checkout-flake" });
-            platform.notify("Approval needed", {
-              body: "Force push to codeden/fix-checkout-flake",
-            });
+            const description = t("notifications.test.toast_description");
+            const title = t("notifications.test.toast_title");
+            toast(title, { description });
+            platform.notify(title, { body: description });
           }}
         >
-          Test
+          {t("notifications.test.button")}
         </Button>
       </SettingRow>
     </SettingsSection>

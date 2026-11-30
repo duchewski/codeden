@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useClient } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 
 /**
  * Server-side directory browser (§13): browsers can't return real paths, so the server lists
@@ -17,6 +18,7 @@ export function FolderBrowser({
   value: string | null;
   onChange: (path: string) => void;
 }) {
+  const { t } = useTranslation();
   const client = useClient();
   const [path, setPath] = useState<string | null>(null);
   const [showHidden, setShowHidden] = useState(false);
@@ -32,7 +34,7 @@ export function FolderBrowser({
   const entries = (data?.entries ?? []).filter((e) => showHidden || !e.hidden);
   const places = data
     ? [
-        { label: "Home", path: data.home },
+        { label: t("setup.folder.browser.home"), path: data.home },
         ...data.roots.map((r) => ({ label: r.name, path: r.path })),
       ]
     : [];
@@ -106,7 +108,9 @@ export function FolderBrowser({
             <div className="p-3 text-xs text-status-failed">{(error as Error).message}</div>
           )}
           {!isLoading && !error && entries.length === 0 && (
-            <div className="p-3 text-xs text-muted-foreground">No folders here.</div>
+            <div className="p-3 text-xs text-muted-foreground">
+              {t("setup.folder.browser.empty")}
+            </div>
           )}
           {entries.map((e) => (
             <div
@@ -160,7 +164,7 @@ export function FolderBrowser({
         <input
           value={typed ?? value ?? ""}
           onChange={(e) => setTyped(e.target.value)}
-          placeholder="Select a folder · double-click to open · or paste a path and press Enter"
+          placeholder={t("setup.folder.browser.hint")}
           aria-label="Folder path"
           className="w-full bg-transparent px-3 py-1.5 font-mono text-2xs text-muted-foreground outline-none placeholder:text-muted-foreground/70 focus:text-foreground"
         />

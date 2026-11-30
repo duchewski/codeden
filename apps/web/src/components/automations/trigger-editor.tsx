@@ -10,6 +10,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import { Field } from "./form-bits";
 import { EVENT_LABEL } from "./meta";
 import { SchedulePicker } from "./schedule-picker";
@@ -31,12 +32,6 @@ function filtersFor(event: AutomationEventName): (keyof Filter)[] {
   return [];
 }
 
-const FILTER_HELP: Record<keyof Filter, string> = {
-  labels: "Only when the issue or PR has one of these labels.",
-  branches: "Only for PRs into or from these branches.",
-  authors: "Only for these GitHub users.",
-};
-
 function EventFields({
   trigger,
   onChange,
@@ -47,6 +42,13 @@ function EventFields({
   disabled?: boolean;
 }) {
   const id = useId();
+  const { t, locale } = useTranslation();
+  const eventLabel = EVENT_LABEL(locale);
+  const filterHelp: Record<keyof Filter, string> = {
+    labels: t("automationsMore.trigger.filter.labels"),
+    branches: t("automationsMore.trigger.filter.branches"),
+    authors: t("automationsMore.trigger.filter.authors"),
+  };
   const setFilter = (key: keyof Filter, value: string) => {
     const next: Filter = { ...trigger.filter, [key]: parseList(value) };
     if (next[key]?.length === 0) delete next[key];
@@ -54,7 +56,7 @@ function EventFields({
   };
   return (
     <div className="space-y-3">
-      <Field label="When">
+      <Field label={t("automationsMore.trigger.whenLabel")}>
         <Select
           value={trigger.event}
           disabled={disabled}
@@ -62,26 +64,32 @@ function EventFields({
             onChange({ type: "event", event: event as AutomationEventName, filter: trigger.filter })
           }
         >
-          <SelectTrigger className="w-80" aria-label="Event">
+          <SelectTrigger className="w-80" aria-label={t("automationsMore.trigger.eventAria")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {(Object.keys(EVENT_LABEL) as AutomationEventName[]).map((e) => (
+            {(Object.keys(eventLabel) as AutomationEventName[]).map((e) => (
               <SelectItem key={e} value={e}>
-                When {EVENT_LABEL[e].charAt(0).toLowerCase()}
-                {EVENT_LABEL[e].slice(1)}
+                {t("automationsMore.meta.whenPrefix")}
+                {eventLabel[e].charAt(0).toLowerCase()}
+                {eventLabel[e].slice(1)}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
       </Field>
       {filtersFor(trigger.event).map((key) => (
-        <Field key={key} label={`Filter: ${key}`} htmlFor={`${id}-${key}`} help={FILTER_HELP[key]}>
+        <Field
+          key={key}
+          label={t("automationsMore.trigger.filterLabel", { key })}
+          htmlFor={`${id}-${key}`}
+          help={filterHelp[key]}
+        >
           <Input
             id={`${id}-${key}`}
             defaultValue={list(trigger.filter?.[key])}
             disabled={disabled}
-            placeholder="Any (comma-separated)"
+            placeholder={t("automationsMore.trigger.anyCommaSeparated")}
             onBlur={(e) => setFilter(key, e.target.value)}
             className="text-[13px]"
           />
@@ -90,22 +98,6 @@ function EventFields({
     </div>
   );
 }
-
-const KINDS: {
-  id: AutomationTrigger["type"];
-  label: string;
-  help: string;
-  icon: typeof CalendarClock;
-}[] = [
-  {
-    id: "cron",
-    label: "On a schedule",
-    help: "Every few minutes, daily, weekly…",
-    icon: CalendarClock,
-  },
-  { id: "event", label: "When something happens", help: "A PR, an issue or a session", icon: Zap },
-  { id: "manual", label: "Only when I run it", help: "Run now, or the PM runs it", icon: Hand },
-];
 
 /**
  * When an automation runs (§10): on a schedule (human choices, a plain-English summary and the
@@ -125,6 +117,32 @@ export function TriggerEditor({
   /** Triage runs on issue events only. */
   allowCron?: boolean;
 }) {
+  const { t } = useTranslation();
+  const KINDS: {
+    id: AutomationTrigger["type"];
+    label: string;
+    help: string;
+    icon: typeof CalendarClock;
+  }[] = [
+    {
+      id: "cron",
+      label: t("automationsMore.trigger.kind.cron"),
+      help: t("automationsMore.trigger.kind.cronHelp"),
+      icon: CalendarClock,
+    },
+    {
+      id: "event",
+      label: t("automationsMore.trigger.kind.event"),
+      help: t("automationsMore.trigger.kind.eventHelp"),
+      icon: Zap,
+    },
+    {
+      id: "manual",
+      label: t("automationsMore.trigger.kind.manual"),
+      help: t("automationsMore.trigger.kind.manualHelp"),
+      icon: Hand,
+    },
+  ];
   const switchTo = (type: AutomationTrigger["type"]) => {
     if (type === trigger.type) return;
     if (type === "cron") onChange({ type: "cron", expression: "0 9 * * 1-5" });
@@ -133,7 +151,7 @@ export function TriggerEditor({
   };
   return (
     <div className="space-y-4">
-      <fieldset className="grid gap-2 sm:grid-cols-3" aria-label="When it runs">
+      <fieldset className="grid gap-2 sm:grid-cols-3" aria-label={t("automations.form.when")}>
         {KINDS.filter((k) => allowCron || k.id !== "cron").map((k) => (
           <button
             key={k.id}
@@ -171,9 +189,7 @@ export function TriggerEditor({
         <EventFields trigger={trigger} onChange={onChange} disabled={disabled} />
       )}
       {trigger.type === "manual" && (
-        <p className="text-2xs text-muted-foreground">
-          Runs only when you press Run now, or when the PM runs it.
-        </p>
+        <p className="text-2xs text-muted-foreground">{t("automationsMore.trigger.manualHelp")}</p>
       )}
     </div>
   );

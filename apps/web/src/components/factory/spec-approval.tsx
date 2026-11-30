@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useClient } from "@/lib/api";
 import { factoryKeys } from "@/lib/factory";
 import { ago } from "@/lib/format";
+import { useTranslation } from "@/stores/locale";
 
 /**
  * The optional spec approval (§10.1, "Approve specs before building"): a feature's spec waits for
@@ -40,6 +41,7 @@ export function SpecDecision({
 }) {
   const client = useClient();
   const queryClient = useQueryClient();
+  const { t } = useTranslation();
   const [asking, setAsking] = useState(false);
   const [feedback, setFeedback] = useState("");
   const decide = useMutation({
@@ -71,7 +73,7 @@ export function SpecDecision({
           onClick={() => decide.mutate({ decision: "approve" })}
           disabled={decide.isPending}
         >
-          <Check /> Approve spec
+          <Check /> {t("factory.spec.approve")}
         </Button>
         <Button
           size={size}
@@ -80,7 +82,7 @@ export function SpecDecision({
           disabled={decide.isPending}
           aria-expanded={asking}
         >
-          <PencilLine /> Request changes
+          <PencilLine /> {t("factory.spec.requestChanges")}
         </Button>
       </div>
       {asking && (
@@ -99,7 +101,7 @@ export function SpecDecision({
             onClick={() => decide.mutate({ decision: "request_changes", feedback: text })}
             disabled={decide.isPending || !text}
           >
-            Send to the agent
+            {t("factory.spec.send")}
           </Button>
         </div>
       )}
@@ -146,12 +148,13 @@ function ChangesRequested({ item, spec }: { item: FactoryItem; spec: SpecApprova
  * waits for you, then what was decided. Nothing for a spec that needed no approval.
  */
 export function SpecApprovalCard({ item, projectId }: { item: FactoryItem; projectId: string }) {
+  const { t } = useTranslation();
   const spec = item.specApproval;
   if (!spec) return null;
   const waiting = spec.state === "pending" && item.stage === "building";
   return (
     <section data-testid="spec-approval">
-      <SectionLabel className="mb-2">Spec approval</SectionLabel>
+      <SectionLabel className="mb-2">{t("factory.spec.title")}</SectionLabel>
       {waiting ? (
         <div className="space-y-3 rounded-xl border border-status-waiting/35 bg-status-waiting/[0.06] p-4 text-[13px]">
           <p className="leading-relaxed">

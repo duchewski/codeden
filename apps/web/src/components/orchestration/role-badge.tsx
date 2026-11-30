@@ -2,11 +2,7 @@ import type { Role } from "@codeden/contracts";
 import { Bot, Lock } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-
-const roleText: Record<Exclude<Role, "agent">, { label: string; short: string }> = {
-  orchestrator: { label: "Orchestrator", short: "Orchestrator" },
-  pm: { label: "Project manager", short: "PM" },
-};
+import { useTranslation } from "@/stores/locale";
 
 /** The pill a role badge is drawn in (also used for the other message senders). */
 export const badgePill =
@@ -22,12 +18,16 @@ export function RoleBadge({
   short?: boolean;
   className?: string;
 }) {
+  const { t } = useTranslation();
   if (role === "agent") return null;
-  const text = roleText[role];
   return (
     <span className={cn(badgePill, className)} data-role={role}>
       <Bot className="size-3" />
-      {short ? text.short : text.label}
+      {role === "orchestrator"
+        ? t("shell.nav.orchestrator")
+        : short
+          ? "PM"
+          : t("shell.nav.projectManager")}
     </span>
   );
 }
@@ -37,6 +37,7 @@ export function RoleBadge({
  * by starting and steering agent sessions.
  */
 export function ReadOnlyBadge({ className }: { className?: string }) {
+  const { t } = useTranslation();
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -47,12 +48,10 @@ export function ReadOnlyBadge({ className }: { className?: string }) {
           )}
           data-testid="read-only-badge"
         >
-          <Lock className="size-3" /> Read-only
+          <Lock className="size-3" /> {t("autonomy.level.read_only")}
         </span>
       </TooltipTrigger>
-      <TooltipContent className="max-w-64">
-        Reads the repo and runs read-only commands. Changes happen in agent sessions it starts.
-      </TooltipContent>
+      <TooltipContent className="max-w-64">{t("autonomy.description.read_only")}</TooltipContent>
     </Tooltip>
   );
 }

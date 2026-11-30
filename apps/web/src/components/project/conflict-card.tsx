@@ -15,13 +15,7 @@ import { Input } from "@/components/ui/input";
 import { type CodeDenClient, useClient } from "@/lib/api";
 import { ago } from "@/lib/format";
 import { LOCAL_CONFLICT_PREFIX } from "@/lib/new-session";
-
-const startedBy = {
-  user: "You",
-  orchestrator: "The orchestrator",
-  pm: "The PM",
-  automation: "An automation",
-};
+import { useTranslation } from "@/stores/locale";
 
 const doneText: Record<ConflictDecision["resolution"], string> = {
   wait: "Queued behind the running work",
@@ -69,9 +63,19 @@ export function ConflictCard({
   replace?: boolean;
   startBlocked?: string | null;
 }) {
+  const { t } = useTranslation();
   const client = useClient();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const startedBy: Record<string, string> = {
+    user: t("project.conflict.startedBy.you"),
+    orchestrator: t("project.conflict.startedBy.orchestrator"),
+    pm: t("project.conflict.startedBy.pm"),
+    automation: t("project.conflict.startedBy.automation"),
+  };
+  // Keep the two emphasised values as elements: split the intro around its placeholders.
+  const [introBefore, introMiddle, introAfter] =
+    t("project.conflict.intro").split(/\{who\}|\{purpose\}/);
   const [forcing, setForcing] = useState(false);
   const [reason, setReason] = useState("");
   const existing = conflict.existing[0];
@@ -102,7 +106,7 @@ export function ConflictCard({
       <div className="flex items-center gap-2 border-b border-chart-5/15 bg-chart-5/[0.06] px-3.5 py-2">
         <Swords className="size-4 text-chart-5" />
         <span className="text-2xs font-semibold tracking-wider text-chart-5 uppercase">
-          Already running
+          {t("project.conflict.alreadyRunning")}
         </span>
         <span className="text-3xs text-muted-foreground">{ago(conflict.createdAt)}</span>
         <code className="ml-auto rounded bg-background/60 px-1.5 py-px font-mono text-3xs text-muted-foreground">
@@ -111,9 +115,11 @@ export function ConflictCard({
       </div>
       <div className="space-y-3 px-3.5 py-3">
         <p className="text-[13px]">
-          <span className="font-medium">{startedBy[conflict.request.startedBy.kind]}</span> asked to{" "}
-          <span className="font-medium">“{conflict.request.purpose}”</span>, but matching work is
-          already in progress:
+          {introBefore}
+          <span className="font-medium">{startedBy[conflict.request.startedBy.kind]}</span>
+          {introMiddle}
+          <span className="font-medium">“{conflict.request.purpose}”</span>
+          {introAfter}
         </p>
         {conflict.existing.map((work) => (
           <div
@@ -134,7 +140,7 @@ export function ConflictCard({
                 params={{ sessionId: work.sessionId }}
                 className="shrink-0 text-2xs text-primary hover:underline"
               >
-                Open
+                {t("project.conflict.open")}
               </Link>
             )}
           </div>
@@ -145,7 +151,7 @@ export function ConflictCard({
               autoFocus
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="Why start a duplicate? (recorded)"
+              placeholder={t("project.conflict.forceReasonPlaceholder")}
               aria-label="Reason to start anyway"
               className="h-8 text-[13px]"
             />
@@ -155,10 +161,10 @@ export function ConflictCard({
               disabled={!reason.trim() || blocked || resolve.isPending}
               onClick={() => resolve.mutate({ resolution: "force", reason: reason.trim() })}
             >
-              Start anyway
+              {t("project.conflict.start")}
             </Button>
             <Button size="sm" variant="ghost" onClick={() => setForcing(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
           </div>
         ) : (
@@ -168,7 +174,7 @@ export function ConflictCard({
               onClick={() => resolve.mutate({ resolution: "wait", behindId: existing?.id })}
               disabled={blocked || resolve.isPending}
             >
-              <Clock /> Wait
+              <Clock /> {t("project.conflict.wait")}
             </Button>
             <Button
               size="sm"
@@ -179,7 +185,7 @@ export function ConflictCard({
                 resolve.mutate({ resolution: "join", sessionId: existing.sessionId })
               }
             >
-              <GitMerge /> Join
+              <GitMerge /> {t("project.conflict.join")}
             </Button>
             <Button
               size="sm"
@@ -187,7 +193,7 @@ export function ConflictCard({
               onClick={() => resolve.mutate({ resolution: "skip" })}
               disabled={resolve.isPending}
             >
-              <SkipForward /> Skip
+              <SkipForward /> {t("project.conflict.skip")}
             </Button>
             <Button
               size="sm"
@@ -196,14 +202,13 @@ export function ConflictCard({
               disabled={blocked}
               onClick={() => setForcing(true)}
             >
-              <Zap /> Force…
+              <Zap /> {t("project.conflict.force")}
             </Button>
             {startBlocked ? (
               <span className="ml-auto self-center text-3xs text-chart-5">{startBlocked}</span>
             ) : (
               <span className="ml-auto flex items-center gap-1 self-center text-3xs text-muted-foreground/70">
-                <ListPlus className="size-3" /> Wait queues it to start when the current run
-                finishes
+                <ListPlus className="size-3" /> {t("project.conflict.waitHint")}
               </span>
             )}
           </div>

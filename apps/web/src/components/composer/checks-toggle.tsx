@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import { TRIGGER_CLASS } from "./model-picker/trigger";
 
 /** Round caps offered in the menu (the API takes 1 to 10). */
@@ -39,6 +40,7 @@ export function ChecksToggle({
   onChange: (next: ChecksLoopValue) => void;
   disabled?: boolean;
 }) {
+  const { t } = useTranslation();
   const on = value.untilPass;
   return (
     <DropdownMenu>
@@ -47,12 +49,12 @@ export function ChecksToggle({
           variant="ghost"
           size="sm"
           className={cn(TRIGGER_CLASS, on && "bg-primary/10 text-primary hover:text-primary")}
-          aria-label="Keep going until checks pass"
+          aria-label={t("composer.checks.ariaLabel")}
           aria-pressed={on}
           disabled={disabled}
         >
           <ListChecks className="size-3.5" />
-          Checks
+          {t("composer.checks.label")}
           {on && <span className="tabular-nums opacity-80">×{value.maxRounds}</span>}
         </Button>
       </DropdownMenuTrigger>
@@ -64,14 +66,16 @@ export function ChecksToggle({
           className="items-start py-1.5"
         >
           <span className="min-w-0 flex-1">
-            <span className="block text-[13px]">Keep going until checks pass</span>
+            <span className="block text-[13px]">{t("composer.checks.enable")}</span>
             <span className="block text-2xs text-muted-foreground">
-              After each turn CodeDen runs the checks and sends failures back to the agent.
+              {t("composer.checks.description")}
             </span>
           </span>
         </DropdownMenuCheckboxItem>
         <DropdownMenuSeparator />
-        <DropdownMenuLabel className="text-2xs">At most this many rounds</DropdownMenuLabel>
+        <DropdownMenuLabel className="text-2xs">
+          {t("composer.checks.roundsLabel")}
+        </DropdownMenuLabel>
         <DropdownMenuRadioGroup
           value={String(value.maxRounds)}
           onValueChange={(v) => onChange({ ...value, maxRounds: Number(v) })}
@@ -83,15 +87,19 @@ export function ChecksToggle({
               onSelect={(e) => e.preventDefault()}
               className="text-[13px]"
             >
-              {n} {n === 1 ? "round" : "rounds"}
+              {n} {t(n === 1 ? "composer.checks.round" : "composer.checks.rounds")}
               {n === DEFAULT_CHECK_ROUNDS && (
-                <span className="ml-auto text-2xs text-muted-foreground">default</span>
+                <span className="ml-auto text-2xs text-muted-foreground">
+                  {t("composer.checks.default")}
+                </span>
               )}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuLabel className="text-2xs">The project's checks</DropdownMenuLabel>
+        <DropdownMenuLabel className="text-2xs">
+          {t("composer.checks.projectChecks")}
+        </DropdownMenuLabel>
         <ul className="space-y-0.5 px-2 pb-1.5">
           {checks.map((c) => (
             <li key={c.command} className="truncate font-mono text-[11.5px] text-muted-foreground">

@@ -22,6 +22,7 @@ import {
 import { useClient } from "@/lib/api";
 import { factoryKeys, modeErrorText, useFactoryStatus, useVision } from "@/lib/factory";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import { hasBudget, LimitsEditor, type TuningDraft, tuningDraft } from "./limits-editor";
 import { MODE_LABEL, MODES } from "./meta";
 
@@ -72,6 +73,7 @@ export function AutonomyDialog({
 }) {
   const client = useClient();
   const queryClient = useQueryClient();
+  const { t, locale } = useTranslation();
   const vision = useVision(project.id);
   const [mode, setMode] = useState<AutonomyMode>(initialMode ?? project.autonomyMode);
   const [limits, setLimits] = useState<FactoryLimits>(project.factoryLimits);
@@ -104,7 +106,7 @@ export function AutonomyDialog({
       }),
     onSuccess: (res) => {
       toast.success(
-        same ? "Settings saved" : `${project.name} is now a ${MODE_LABEL[res.mode].toLowerCase()}`,
+        same ? "Settings saved" : `${project.name} is now a ${MODE_LABEL(locale)[res.mode].toLowerCase()}`,
       );
       void queryClient.invalidateQueries({ queryKey: factoryKeys.all });
       onOpenChange(false);
@@ -116,14 +118,14 @@ export function AutonomyDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Autonomy mode</DialogTitle>
+          <DialogTitle>{t("factory.autonomy.title")}</DialogTitle>
           <DialogDescription>
             How much {project.name} runs on its own. Climb one step at a time; protected areas
             always come back to you.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-2 sm:grid-cols-2" data-testid="autonomy-modes">
-          {MODES.map((m) => (
+          {MODES(locale).map((m) => (
             <button
               key={m.id}
               type="button"
@@ -139,7 +141,7 @@ export function AutonomyDialog({
                 {m.experimental && <ExperimentalBadge />}
                 {project.autonomyMode === m.id && (
                   <span className="ml-auto text-3xs font-normal text-muted-foreground">
-                    Current
+                    {t("factory.autonomy.current")}
                   </span>
                 )}
               </span>
@@ -154,7 +156,7 @@ export function AutonomyDialog({
           <div className="space-y-4 rounded-xl border border-border bg-surface p-4">
             <div>
               <p className="text-[13px] font-medium">
-                Before {MODE_LABEL[mode].toLowerCase()} can run
+                Before {MODE_LABEL(locale)[mode].toLowerCase()} can run
               </p>
               <ul className="mt-2 space-y-1.5" data-testid="mode-requirements">
                 <Requirement ok={github}>
@@ -179,7 +181,7 @@ export function AutonomyDialog({
                       params={{ projectId: project.id }}
                       className="text-primary hover:underline"
                     >
-                      Write the vision →
+                      {t("factory.autonomy.writeVision")}
                     </Link>
                   )}
                 </Requirement>
@@ -206,19 +208,21 @@ export function AutonomyDialog({
         )}
         {!factory && isFactoryMode(project.autonomyMode) && (
           <p className="text-2xs text-muted-foreground">
-            Leaving the {MODE_LABEL[project.autonomyMode].toLowerCase()} stops the factory loop; its
+            Leaving the {MODE_LABEL(locale)[project.autonomyMode].toLowerCase()} stops the factory loop; its
             open pull requests stay open for you.
           </p>
         )}
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             disabled={!ready || save.isPending || (same && !factory)}
             onClick={() => save.mutate()}
           >
-            {same ? "Save settings" : `Switch to ${MODE_LABEL[mode]}`}
+            {same
+              ? t("factory.autonomy.save")
+              : t("factory.autonomy.switchTo", { mode: MODE_LABEL(locale)[mode] })}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -235,10 +239,10 @@ export function AutonomyModeButton({ project }: { project: Project }) {
         type="button"
         onClick={() => setOpen(true)}
         className="flex items-center gap-1 rounded-full border border-border px-1.5 py-px hover:border-primary/40 hover:text-foreground pointer-coarse:min-h-10 pointer-coarse:px-3"
-        aria-label={`Autonomy mode: ${MODE_LABEL[project.autonomyMode]}`}
+        aria-label={`Autonomy mode: ${MODE_LABEL(locale)[project.autonomyMode]}`}
         data-testid="autonomy-mode-button"
       >
-        {MODE_LABEL[project.autonomyMode]}
+        {MODE_LABEL(locale)[project.autonomyMode]}
         {isFactoryMode(project.autonomyMode) && <span className="text-primary">· exp</span>}
         <ChevronDown className="size-3 opacity-60" />
       </button>

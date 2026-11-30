@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useClient } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 
 const KEY = ["setup", "claude-sdk"] as const;
 
@@ -39,8 +40,8 @@ export function useInstallClaudeSdk() {
   }, [client, queryClient]);
 }
 
-function message(status: ClaudeSdkStatus | undefined): string {
-  if (!status) return "Checking…";
+function message(status: ClaudeSdkStatus | undefined, t: (key: string) => string): string {
+  if (!status) return t("setup.checklist.checking");
   switch (status.state) {
     case "ready":
       return status.source === "workspace"
@@ -57,6 +58,7 @@ function message(status: ClaudeSdkStatus | undefined): string {
 
 /** The checklist row under Claude Code. */
 export function ClaudeSupportRow() {
+  const { t } = useTranslation();
   const { data } = useClaudeSdkStatus(true);
   const install = useInstallClaudeSdk();
   const state = data?.state;
@@ -89,15 +91,15 @@ export function ClaudeSupportRow() {
             "text-2xs break-words",
             state === "failed" ? "text-status-failed/90" : "text-muted-foreground",
           )}
-          title={message(data)}
+          title={message(data, t)}
           data-testid="claude-sdk-message"
         >
-          {message(data)}
+          {message(data, t)}
         </div>
       </div>
       {state === "failed" && (
         <Button size="sm" variant="outline" onClick={() => void install()}>
-          <RotateCw /> Retry
+          <RotateCw /> {t("common.retry")}
         </Button>
       )}
       {state === "missing" && (

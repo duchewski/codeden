@@ -9,6 +9,7 @@ import { useClient } from "@/lib/api";
 import { automationKeys, useAutomations, useProjectAutomationSettings } from "@/lib/automations";
 import { useSnapshotData } from "@/lib/queries";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import { AutomationRow } from "./automation-row";
 import { RunConflictCard } from "./run-conflict";
 import { useAutomationActions } from "./use-automation-actions";
@@ -17,12 +18,16 @@ import { useAutomationActions } from "./use-automation-actions";
 export function AutomationSwitches({ projectId }: { projectId: string }) {
   const client = useClient();
   const queryClient = useQueryClient();
+  const { t } = useTranslation();
   const globalOn = useSnapshotData((s) => s.settings.automations.enabled, false);
   const settings = useProjectAutomationSettings(projectId);
   const refresh = () => void queryClient.invalidateQueries({ queryKey: automationKeys.all });
   const setGlobal = useMutation({
     mutationFn: (enabled: boolean) => client.updateSettings({ automations: { enabled } }),
-    onSuccess: (_d, on) => toast.success(on ? "Automations on" : "All automations paused"),
+    onSuccess: (_d, on) =>
+      toast.success(
+        on ? t("automations.panel.toast.enabled") : t("automations.panel.toast.paused"),
+      ),
   });
   const setProject = useMutation({
     mutationFn: (enabled: boolean) => client.automations.setProjectEnabled(projectId, enabled),
@@ -31,8 +36,10 @@ export function AutomationSwitches({ projectId }: { projectId: string }) {
   const reload = useMutation({
     mutationFn: () => client.automations.reload(),
     onSuccess: (res) => {
-      toast.success("Automation files re-read", {
-        description: res.errors.length ? `${res.errors.length} file(s) have errors` : undefined,
+      toast.success(t("automations.panel.toast.reloaded"), {
+        description: res.errors.length
+          ? t("automationsMore.panel.toast.fileErrors", { n: res.errors.length })
+          : undefined,
       });
       refresh();
     },
@@ -43,17 +50,17 @@ export function AutomationSwitches({ projectId }: { projectId: string }) {
         <Switch
           checked={globalOn}
           onCheckedChange={(v) => setGlobal.mutate(v)}
-          aria-label="Automations on globally"
+          aria-label={t("automationsMore.panel.globalAria")}
         />
-        <span>All projects</span>
+        <span>{t("automations.schedule.allProjects")}</span>
       </div>
       <div className={cn("flex items-center gap-2", !globalOn && "opacity-60")}>
         <Switch
           checked={settings.data?.enabled ?? true}
           onCheckedChange={(v) => setProject.mutate(v)}
-          aria-label="Automations on for this project"
+          aria-label={t("automationsMore.panel.projectAria")}
         />
-        <span>This project</span>
+        <span>{t("automations.schedule.thisProject")}</span>
       </div>
       <Button
         size="xs"
@@ -62,7 +69,8 @@ export function AutomationSwitches({ projectId }: { projectId: string }) {
         onClick={() => reload.mutate()}
         disabled={reload.isPending}
       >
-        <RefreshCw className={cn(reload.isPending && "animate-spin")} /> Reload files
+        <RefreshCw className={cn(reload.isPending && "animate-spin")} />{" "}
+        {t("automationsMore.panel.reloadFiles")}
       </Button>
     </div>
   );
@@ -81,6 +89,7 @@ export function AutomationsPanel({
 }) {
   const client = useClient();
   const queryClient = useQueryClient();
+  const { t } = useTranslation();
   const { data, isLoading } = useAutomations(projectId);
   const actions = useAutomationActions(projectId);
   const starter = useMutation({
@@ -120,12 +129,12 @@ export function AutomationsPanel({
         <div className="rounded-xl border border-dashed border-border">
           <EmptyState
             icon={<Workflow />}
-            title="No automations yet"
+            title={t("automations.panel.empty.title")}
             action={
               <div className="flex flex-wrap justify-center gap-2">
                 <Button size="sm" asChild>
                   <Link to="/projects/$projectId/automations/new" params={{ projectId }}>
-                    <Plus /> New automation
+                    <Plus /> {t("automations.panel.empty.new")}
                   </Link>
                 </Button>
                 <Button
@@ -134,7 +143,7 @@ export function AutomationsPanel({
                   onClick={() => starter.mutate()}
                   disabled={starter.isPending}
                 >
-                  <Sparkles /> Add the starter set
+                  <Sparkles /> {t("automations.panel.empty.starter")}
                 </Button>
                 <Button size="sm" variant="outline" asChild>
                   <Link
@@ -142,13 +151,13 @@ export function AutomationsPanel({
                     params={{ projectId }}
                     search={{ tab: "templates" }}
                   >
-                    Browse templates
+                    {t("automations.panel.empty.browse")}
                   </Link>
                 </Button>
               </div>
             }
           >
-            Scheduled audits, dependency updates, triage and more. Everything starts off.
+            {t("automations.panel.empty.help")}
           </EmptyState>
         </div>
       ) : (

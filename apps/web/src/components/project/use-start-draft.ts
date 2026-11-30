@@ -21,6 +21,7 @@ import {
 } from "@/lib/new-session";
 import { snapshotKey } from "@/lib/queries";
 import { getDraft, newSessionDraftKey, useComposerStore } from "@/stores/composer";
+import { useTranslation } from "@/stores/locale";
 import { useNewSessionStore } from "@/stores/new-session";
 import type { ConflictOutcome } from "./conflict-card";
 
@@ -55,6 +56,7 @@ const isPersisted = (record: ConflictRecord) => !record.id.startsWith(LOCAL_CONF
  * server closes the conflict it replaces (`replacesConflict`).
  */
 export function useStartDraft(projectId: string, resolved: ResolvedDraft, workKey: string) {
+  const { t } = useTranslation();
   const client = useClient();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -114,7 +116,7 @@ export function useStartDraft(projectId: string, resolved: ResolvedDraft, workKe
           toProject();
           return;
         case "queued":
-          toast("Queued behind running work");
+          toast(t("shell.work.queuedBehind"));
           becomeSession(result.sessionId, request.input, true);
           return;
         case "started":
@@ -183,7 +185,7 @@ export function useStartDraft(projectId: string, resolved: ResolvedDraft, workKe
     request: {
       ...conflict.record.request,
       purpose: canStart
-        ? (draftPurpose(draft.text) ?? "New session")
+        ? (draftPurpose(draft.text) ?? t("shell.session.newTitle"))
         : conflict.record.request.purpose,
     },
   };

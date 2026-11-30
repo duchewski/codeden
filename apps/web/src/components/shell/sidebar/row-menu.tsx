@@ -24,6 +24,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 
 /** One action in a row menu. */
 export interface RowMenuAction {
@@ -177,11 +178,12 @@ export function RowMenuButton({
   label: string;
   className?: string;
 }) {
+  const { t } = useTranslation();
   return (
     <DropdownMenu open={menu.open} onOpenChange={menu.setOpen}>
       <DropdownMenuTrigger
         aria-label={label}
-        title="More actions"
+        title={t("shell.menu.moreActions")}
         onPointerDown={(e) => e.stopPropagation()}
         className={cn(
           "flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-sidebar-border hover:text-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring data-[state=open]:bg-sidebar-border data-[state=open]:text-foreground",

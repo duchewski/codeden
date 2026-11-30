@@ -11,6 +11,8 @@ import { useSession, useSnapshot } from "@/lib/queries";
 import { hasRightPanel } from "@/lib/session-workspace";
 import { useViewport } from "@/lib/viewport";
 import { DRAWER, RIGHT, SIDEBAR, useLayoutStore } from "@/stores/layout";
+import { isLocale, useLocaleStore } from "@/stores/locale";
+import { useTranslation } from "@/stores/locale";
 import { useUiStore } from "@/stores/ui";
 import { CommandPalette } from "./command-palette";
 import { LiveEffects } from "./live-effects";
@@ -33,6 +35,23 @@ export function useCurrentSessionId(): string | undefined {
   return undefined;
 }
 
+/**
+ * Seed the UI locale from the server setting when this browser has no valid
+ * persisted locale (e.g. a new device). localStorage remains authoritative once set.
+ */
+function useServerLocale() {
+  const { data } = useSnapshot();
+  const setLocale = useLocaleStore((s) => s.setLocale);
+  const hasPersisted = useLocaleStore((s) => s.locale);
+  const serverLocale = data?.settings?.locale;
+  useEffect(() => {
+    // Only seed when the store is still at its default; a local choice wins.
+    if (hasPersisted === "en" && isLocale(serverLocale) && serverLocale !== "en") {
+      setLocale(serverLocale);
+    }
+  }, [hasPersisted, serverLocale, setLocale]);
+}
+
 /** Send a fresh install to the first-run checklist (§14) once, from the home route. */
 function useFirstRunRedirect() {
   const { data } = useSnapshot();
@@ -50,6 +69,7 @@ function useFirstRunRedirect() {
  * full-screen sheet; touch tablets in landscape keep the icon rail and an overlay panel.
  */
 export function AppShell() {
+  const { t } = useTranslation();
   const layout = useLayoutStore();
   const viewport = useViewport();
   const setNavOpen = useUiStore((s) => s.setNavOpen);
@@ -57,6 +77,7 @@ export function AppShell() {
   // Every agent session has the panel, in a worktree or in place (#409).
   const hasWorkbench = hasRightPanel(useSession(sessionId));
   useGlobalShortcuts();
+  useServerLocale();
   useFirstRunRedirect();
   const inlineSidebar = !viewport.drawerNav;
   const collapsed = viewport.railNav || layout.sidebarCollapsed;
@@ -72,7 +93,7 @@ export function AppShell() {
         ))}
       {!inlineSidebar ? null : !collapsed ? (
         <ResizeHandle
-          label="Resize sidebar"
+          label={t("shell.resize.sidebar")}
           value={layout.sidebarWidth}
           direction={1}
           onResize={layout.setSidebarWidth}
@@ -92,7 +113,7 @@ export function AppShell() {
           <>
             <ResizeHandle
               orientation="horizontal"
-              label="Resize terminal"
+              label={t("shell.resize.terminal")}
               value={layout.drawerHeight}
               direction={-1}
               onResize={layout.setDrawerHeight}
@@ -113,8 +134,8 @@ export function AppShell() {
             className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-none md:data-[side=right]:w-[min(42rem,85vw)]"
             data-testid="right-sheet"
           >
-            <SheetTitle className="sr-only">Session panel</SheetTitle>
-            <SheetDescription className="sr-only">Diff, files, browser and more</SheetDescription>
+            <SheetTitle className="sr-only">{t("shell.panel.title")}</SheetTitle>
+            <SheetDescription className="sr-only">{t("shell.panel.description")}</SheetDescription>
             <RightPanel sessionId={panel} width="100%" />
           </SheetContent>
         </Sheet>
@@ -122,7 +143,7 @@ export function AppShell() {
       {panel && !viewport.sheetPanels && layout.rightOpen && (
         <>
           <ResizeHandle
-            label="Resize panel"
+            label={t("shell.resize.panel")}
             value={layout.rightWidth}
             direction={-1}
             onResize={layout.setRightWidth}

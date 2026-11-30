@@ -16,6 +16,7 @@ import { PROVIDER_NAMES } from "@/components/usage/format";
 import { useFactoryScorecard } from "@/lib/factory";
 import { useSnapshotData } from "@/lib/queries";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import {
   agentLabel,
   costPerMerge,
@@ -69,6 +70,7 @@ const COLUMNS: Array<{ label: string; title: string }> = [
  * be chosen on evidence. Fetched only while open.
  */
 export function ScorecardCard({ projectId }: { projectId: string }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<ScorecardView>("builders");
   const [days, setDays] = useState<ScorecardDays>(30);
@@ -86,7 +88,7 @@ export function ScorecardCard({ projectId }: { projectId: string }) {
     >
       <summary className="flex cursor-pointer items-center gap-2 px-3 py-1.5 font-medium text-muted-foreground">
         <BarChart3 className="size-3.5" aria-hidden />
-        Scorecard
+        {t("factory.scorecard.title")}
         <span className="min-w-0 truncate font-normal text-muted-foreground/80">
           · first-pass merges, revise rounds, reverts and cost by builder and reviewer
         </span>
@@ -110,7 +112,7 @@ export function ScorecardCard({ projectId }: { projectId: string }) {
             <Skeleton className="h-24 w-full rounded-md" />
           ) : rows.length === 0 ? (
             <p className="py-4 text-center text-3xs text-muted-foreground/70">
-              No finished factory work in the last {days} days.
+              {t("factory.scorecard.noWork", { days })}
             </p>
           ) : (
             <ScorecardTable rows={rows} view={view} names={names} />
@@ -183,7 +185,9 @@ function ScorecardTable(props: {
 }
 
 function Agent({ agent, names }: { agent: ScorecardAgent | null; names: ProviderNames }) {
-  if (!agent) return <span className="text-muted-foreground">No review</span>;
+  const { t } = useTranslation();
+  if (!agent)
+    return <span className="text-muted-foreground">{t("factory.scorecard.noReview")}</span>;
   return (
     <span className="inline-flex min-w-0 items-center gap-1.5" title={agentLabel(agent, names)}>
       <ProviderMark provider={agent.provider} className="size-3.5 text-[8px]" />

@@ -1,6 +1,7 @@
 import { File, Folder, Sparkles, SquareSlash } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
+import { t as translate, useLocaleStore, useTranslation } from "@/stores/locale";
 import type { Trigger } from "./trigger";
 
 export interface Suggestion {
@@ -39,7 +40,13 @@ export function suggestionStatus(
   trigger: Trigger | null,
 ): string {
   if (!open || loading) return "";
-  const results = count === 0 ? "No matches" : count === 1 ? "1 result" : `${count} results`;
+  const locale = useLocaleStore.getState().locale;
+  const results =
+    count === 0
+      ? translate("composer.suggestion.noMatches", locale)
+      : count === 1
+        ? translate("composer.suggestion.oneResult", locale)
+        : translate("composer.suggestion.results", locale, { count });
   if (!trigger?.query) return results;
   return `${results} for ${trigger.kind === "command" ? "/" : "@"}${trigger.query}`;
 }
@@ -64,6 +71,7 @@ export function SuggestionMenu({
   onHover: (i: number) => void;
   onPick: (s: Suggestion) => void;
 }) {
+  const { t } = useTranslation();
   const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     listRef.current
@@ -87,7 +95,9 @@ export function SuggestionMenu({
         className="max-h-64 overflow-y-auto p-1 scroll-thin"
       >
         {items.length === 0 && (
-          <div className="px-2.5 py-2 text-xs text-muted-foreground">No matches</div>
+          <div className="px-2.5 py-2 text-xs text-muted-foreground">
+            {t("composer.suggestion.noMatches")}
+          </div>
         )}
         {items.map((s, i) => {
           const Icon = icons[s.icon];

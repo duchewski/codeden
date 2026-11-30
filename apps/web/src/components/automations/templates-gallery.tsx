@@ -9,6 +9,7 @@ import { useClient } from "@/lib/api";
 import { automationKeys, useAutomations, useAutomationTemplates } from "@/lib/automations";
 import { useProject } from "@/lib/queries";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import { triggerIcon } from "./automation-row";
 import { ACTION_LABEL, describeTrigger, OVERLAP_LABEL } from "./meta";
 
@@ -28,6 +29,7 @@ function TemplateCard({
   projectId: string;
 }) {
   const Icon = triggerIcon[template.trigger.type];
+  const { t, locale } = useTranslation();
   return (
     <div
       className="flex flex-col rounded-xl border border-border bg-card p-4"
@@ -40,11 +42,13 @@ function TemplateCard({
         </span>
         <div className="min-w-0 flex-1">
           <h3 className="text-[13px] font-medium">{template.name}</h3>
-          <p className="text-3xs text-muted-foreground">{describeTrigger(template.trigger)}</p>
+          <p className="text-3xs text-muted-foreground">
+            {describeTrigger(template.trigger, locale)}
+          </p>
         </div>
         {template.starter && (
           <span className="rounded-full bg-primary/10 px-1.5 py-px text-3xs font-medium text-primary">
-            Starter
+            {t("automationsMore.templates.starterBadge")}
           </span>
         )}
       </div>
@@ -52,9 +56,11 @@ function TemplateCard({
         {template.description}
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-1.5 text-3xs text-muted-foreground">
-        <span className="rounded bg-muted px-1.5 py-px">{ACTION_LABEL[template.action.type]}</span>
         <span className="rounded bg-muted px-1.5 py-px">
-          {OVERLAP_LABEL[template.guards.overlapPolicy]}
+          {ACTION_LABEL(locale)[template.action.type]}
+        </span>
+        <span className="rounded bg-muted px-1.5 py-px">
+          {OVERLAP_LABEL(locale)[template.guards.overlapPolicy]}
         </span>
         {template.requiresGithub && (
           <span className="flex items-center gap-1 rounded bg-muted px-1.5 py-px">
@@ -69,7 +75,9 @@ function TemplateCard({
       </div>
       <div className="mt-3 flex items-center gap-1.5 border-t border-border pt-3">
         {unavailable ? (
-          <span className="text-2xs text-muted-foreground">Needs a GitHub project</span>
+          <span className="text-2xs text-muted-foreground">
+            {t("automationsMore.templates.needsGithub")}
+          </span>
         ) : (
           <>
             <Button size="xs" asChild>
@@ -78,16 +86,16 @@ function TemplateCard({
                 params={{ projectId }}
                 search={{ template: template.id }}
               >
-                <Pencil /> Use template
+                <Pencil /> {t("automationsMore.templates.useTemplate")}
               </Link>
             </Button>
             {added ? (
               <span className="flex items-center gap-1 text-2xs text-status-done">
-                <Check className="size-3.5" /> In this project
+                <Check className="size-3.5" /> {t("automationsMore.templates.inThisProject")}
               </span>
             ) : (
               <Button size="xs" variant="ghost" onClick={() => onAdd(true)} disabled={busy}>
-                <Plus /> Add and enable
+                <Plus /> {t("automationsMore.templates.addAndEnable")}
               </Button>
             )}
           </>
@@ -103,6 +111,7 @@ export function TemplatesGallery({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const project = useProject(projectId);
+  const { t } = useTranslation();
   const templates = useAutomationTemplates();
   const { data } = useAutomations(projectId);
   const refresh = () => void queryClient.invalidateQueries({ queryKey: automationKeys.all });
@@ -116,26 +125,33 @@ export function TemplatesGallery({ projectId }: { projectId: string }) {
       client.automations.create({ templateId: v.template.id, projectId, enabled: v.enable }),
     onSuccess: (item, v) => {
       refresh();
-      toast.success(`${v.template.name} added${v.enable ? " and on" : ""}`, {
-        action: {
-          label: "Edit",
-          onClick: () =>
-            void navigate({
-              to: "/projects/$projectId/automations/$automationId",
-              params: { projectId, automationId: item.automation.id },
-            }),
+      toast.success(
+        `${t("automationsMore.templates.toast.added", { name: v.template.name })}${v.enable ? " and on" : ""}`,
+        {
+          action: {
+            label: t("automationsMore.templates.toast.edit"),
+            onClick: () =>
+              void navigate({
+                to: "/projects/$projectId/automations/$automationId",
+                params: { projectId, automationId: item.automation.id },
+              }),
+          },
         },
-      });
+      );
     },
-    onError: (e) => toast.error("Couldn't add the automation", { description: e.message }),
+    onError: (e) =>
+      toast.error(t("automationsMore.templates.toast.addFailed"), { description: e.message }),
   });
   const starter = useMutation({
     mutationFn: () => client.automations.starterSet(projectId, true),
     onSuccess: (res) => {
       refresh();
-      toast.success(`Starter set on: ${res.automations.length} automations`);
+      toast.success(t("automationsMore.templates.toast.starterOn", { n: res.automations.length }));
     },
-    onError: (e) => toast.error("Couldn't enable the starter set", { description: e.message }),
+    onError: (e) =>
+      toast.error(t("automationsMore.templates.toast.starterFailed"), {
+        description: e.message,
+      }),
   });
   const isGithub = project?.kind === "github";
 
@@ -144,14 +160,13 @@ export function TemplatesGallery({ projectId }: { projectId: string }) {
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-primary/20 bg-primary/[0.04] px-4 py-3">
         <Sparkles className="size-4 text-primary" />
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-medium">Starter set</p>
+          <p className="text-[13px] font-medium">{t("automationsMore.templates.starterTitle")}</p>
           <p className="text-2xs text-muted-foreground">
-            The templates marked Starter that fit this project, switched on together. You can turn
-            each one off again.
+            {t("automationsMore.templates.starterHelp")}
           </p>
         </div>
         <Button size="sm" onClick={() => starter.mutate()} disabled={starter.isPending}>
-          Enable starter set
+          {t("automationsMore.templates.enableStarter")}
         </Button>
       </div>
       <div

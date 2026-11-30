@@ -327,6 +327,8 @@ export const Settings = z.object({
       nativeBrowser: z.boolean().default(true),
     })
     .prefault({}),
+  /** User's preferred UI language (BCP 47 tag). */
+  locale: z.string().default("en"),
   /** First-run setup (§14): set once the user finishes the detection checklist. */
   setup: z
     .object({

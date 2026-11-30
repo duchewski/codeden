@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { useClient } from "@/lib/api";
 import { duration } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 
 const look: Record<CheckStatus, { icon: typeof CircleCheck; tone: string; label: string }> = {
   pending: { icon: CircleDashed, tone: "text-muted-foreground/60", label: "Waiting" },
@@ -90,6 +91,7 @@ export function CheckRunCard({
   data: CheckRunData;
   sessionId: string;
 }) {
+  const { t } = useTranslation();
   const client = useClient();
   const stop = useMutation({
     mutationFn: () => client.interrupt(sessionId),
@@ -121,7 +123,7 @@ export function CheckRunCard({
             disabled={stop.isPending}
             onClick={() => stop.mutate()}
           >
-            <Square className="size-2.5 fill-current" /> Stop
+            <Square className="size-2.5 fill-current" /> {t("thread.check.stop")}
           </Button>
         )}
       </div>

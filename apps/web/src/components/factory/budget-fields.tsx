@@ -3,6 +3,7 @@ import { useId } from "react";
 import { Field } from "@/components/automations/form-bits";
 import { NumberField } from "@/components/common/number-field";
 import { Switch } from "@/components/ui/switch";
+import { useTranslation } from "@/stores/locale";
 
 type Budget = FactoryLimits["dailyBudget"];
 
@@ -72,10 +73,11 @@ export function BudgetFields({
   limits: FactoryLimits;
   onChange: (l: FactoryLimits) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <>
       <BudgetPair
-        label="Daily budget"
+        label={t("factory.budgets.daily")}
         budget={limits.dailyBudget}
         onChange={(dailyBudget) => onChange({ ...limits, dailyBudget })}
         usdHelp="The loop pauses until tomorrow when today's spend reaches it."
@@ -100,13 +102,13 @@ export function BudgetFields({
         </span>
       </div>
       <BudgetPair
-        label="Per-item cap"
+        label={t("factory.budgets.perItem")}
         budget={limits.itemBudget}
         onChange={(itemBudget) => onChange({ ...limits, itemBudget })}
         usdHelp="Optional. An item that spends this much stops and waits for you; a retry gives it the same again. Empty: no cap."
         tokensHelp="Optional, alongside USD."
-        usdPlaceholder="No cap"
-        tokensPlaceholder="No cap"
+        usdPlaceholder={t("factory.budgets.noCap")}
+        tokensPlaceholder={t("factory.budgets.noCap")}
       />
     </>
   );

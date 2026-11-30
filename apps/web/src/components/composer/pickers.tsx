@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import { TRIGGER_CLASS } from "./model-picker/trigger";
 
 /** Why Plan can't be used: the chosen provider doesn't report `capabilities.planMode`. */
@@ -52,6 +53,7 @@ export function PlanToggle({
   disabled?: boolean;
   unavailable?: PlanUnavailable;
 }) {
+  const { t } = useTranslation();
   if (unavailable) return <PlanUnavailableToggle {...unavailable} />;
   return (
     <Tooltip>
@@ -60,19 +62,17 @@ export function PlanToggle({
           variant="ghost"
           size="sm"
           className={cn(TRIGGER_CLASS, value && "bg-primary/10 text-primary hover:text-primary")}
-          aria-label="Plan mode"
+          aria-label={t("composer.plan.ariaLabel")}
           aria-pressed={value}
           disabled={disabled}
           onClick={() => onChange(!value)}
         >
           <ClipboardList className="size-3.5" />
-          Plan
+          {t("composer.plan.label")}
         </Button>
       </TooltipTrigger>
       <TooltipContent className="max-w-64">
-        {value
-          ? "Plan mode is on: the agent plans without editing, and starts once you approve the plan."
-          : "Plan first: the agent explores and proposes a plan before it changes anything."}
+        {value ? t("composer.plan.onTooltip") : t("composer.plan.offTooltip")}
       </TooltipContent>
     </Tooltip>
   );
@@ -84,6 +84,7 @@ export function PlanToggle({
  * Plan chosen before shows struck through: it is off for this provider.
  */
 function PlanUnavailableToggle(unavailable: PlanUnavailable) {
+  const { t } = useTranslation();
   const tip = useTapTooltip();
   const reasonId = useId();
   const reason = planUnavailableReason(unavailable);
@@ -98,14 +99,16 @@ function PlanUnavailableToggle(unavailable: PlanUnavailable) {
               TRIGGER_CLASS,
               "cursor-not-allowed opacity-50 hover:text-muted-foreground",
             )}
-            aria-label="Plan mode"
+            aria-label={t("composer.plan.ariaLabel")}
             aria-pressed={false}
             aria-disabled
             aria-describedby={reasonId}
             {...tip.trigger}
           >
             <ClipboardList className="size-3.5" />
-            <span className={cn(unavailable.wasOn && "line-through")}>Plan</span>
+            <span className={cn(unavailable.wasOn && "line-through")}>
+              {t("composer.plan.label")}
+            </span>
           </Button>
         </TooltipTrigger>
         <TooltipContent className="max-w-64">{reason}</TooltipContent>
@@ -126,7 +129,7 @@ export function AutonomyPicker({
   value,
   onChange,
   readOnlySupported = true,
-  heading = "Permissions for this session",
+  heading,
   disabled,
 }: {
   value: AutonomyLevel;
@@ -136,6 +139,7 @@ export function AutonomyPicker({
   heading?: string;
   disabled?: boolean;
 }) {
+  const { t } = useTranslation();
   const a = AUTONOMY[value];
   return (
     <DropdownMenu>
@@ -144,7 +148,7 @@ export function AutonomyPicker({
           variant="ghost"
           size="sm"
           className={TRIGGER_CLASS}
-          aria-label="Permissions"
+          aria-label={t("composer.permissions.ariaLabel")}
           disabled={disabled}
         >
           <a.icon className={cn("size-3.5", a.tone)} />
@@ -152,7 +156,9 @@ export function AutonomyPicker({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-80" data-testid="permissions-menu">
-        <DropdownMenuLabel className="text-2xs">{heading}</DropdownMenuLabel>
+        <DropdownMenuLabel className="text-2xs">
+          {heading ?? t("composer.permissions.heading")}
+        </DropdownMenuLabel>
         {AUTONOMY_LEVELS.map((level) => {
           const o = AUTONOMY[level];
           const unavailable = level === "read_only" && !readOnlySupported;
@@ -167,7 +173,7 @@ export function AutonomyPicker({
               <span className="min-w-0 flex-1">
                 <span className="block text-[13px]">{o.label}</span>
                 <span className="block text-2xs text-muted-foreground">
-                  {unavailable ? "This provider can't enforce read-only." : o.description}
+                  {unavailable ? t("composer.permissions.readOnlyUnavailable") : o.description}
                 </span>
               </span>
               {level === value && <Check className="mt-0.5 size-3.5" />}

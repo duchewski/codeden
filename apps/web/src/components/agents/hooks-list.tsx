@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useClient } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import { HookDialog, hookTarget, PROVIDER_LABELS, SCOPE_LABELS } from "./hook-dialog";
 import { hookSummary, isEditableHook } from "./hook-form";
 import { PatchDialog } from "./patch-dialog";
@@ -46,6 +47,7 @@ interface Pending {
 /** Hooks from each provider's settings files, by file (§12.4). */
 export function HooksList({ projectId }: { projectId: string | null }) {
   const client = useClient();
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const queryKey = ["agent-config-hooks", projectId];
   const list = useQuery({ queryKey, queryFn: () => client.agentConfig.listHooks(projectId) });
@@ -75,10 +77,12 @@ export function HooksList({ projectId }: { projectId: string | null }) {
       setForgetting(null);
       setHooks(res.hooks);
       toast.success(p.done, {
-        description: res.backupPath ? `Backup: ${res.backupPath}` : (res.file ?? undefined),
+        description: res.backupPath
+          ? t("agents.common.backup", { path: res.backupPath })
+          : (res.file ?? undefined),
       });
     },
-    onError: (e) => toast.error("Not changed", { description: e.message }),
+    onError: (e) => toast.error(t("agents.common.notChanged"), { description: e.message }),
   });
 
   const sources = list.data?.sources ?? [];
@@ -117,11 +121,8 @@ export function HooksList({ projectId }: { projectId: string | null }) {
     <div data-testid="hooks-list">
       <div className="mb-3 flex items-end justify-between gap-4">
         <div>
-          <h2 className="text-[15px] font-semibold tracking-tight">Hooks</h2>
-          <p className="text-[13px] text-muted-foreground">
-            Commands your agents run on lifecycle events, from each settings file's hooks key,
-            edited in place.
-          </p>
+          <h2 className="text-[15px] font-semibold tracking-tight">{t("agents.hooks.title")}</h2>
+          <p className="text-[13px] text-muted-foreground">{t("agents.hooks.help")}</p>
         </div>
         <Button
           size="sm"
@@ -129,16 +130,15 @@ export function HooksList({ projectId }: { projectId: string | null }) {
           disabled={!sources.some((s) => !s.error)}
           onClick={() => setDialog({ editing: null })}
         >
-          <Plus /> Add hook
+          <Plus /> {t("agents.hooks.add")}
         </Button>
       </div>
       {list.isLoading && <Skeleton className="h-24 rounded-xl" />}
       {list.error && <p className="p-4 text-xs text-status-failed">{list.error.message}</p>}
       {list.data && hooks.length === 0 && sources.every((s) => !s.error) && (
         <div className="rounded-xl border border-border bg-card">
-          <EmptyState icon={<Webhook />} title="No hooks configured">
-            Add one to run a command before or after a tool call, when a prompt is sent or when the
-            agent stops.
+          <EmptyState icon={<Webhook />} title={t("agents.hooks.emptyTitle")}>
+            {t("agents.hooks.emptyBody")}
           </EmptyState>
         </div>
       )}
@@ -223,7 +223,7 @@ export function HooksList({ projectId }: { projectId: string | null }) {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("agents.common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={() =>
@@ -236,7 +236,7 @@ export function HooksList({ projectId }: { projectId: string | null }) {
                 })
               }
             >
-              Delete
+              {t("agents.common.delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -258,6 +258,7 @@ function HookRow({
   onToggle: () => void;
   onRemove: () => void;
 }) {
+  const { t } = useTranslation();
   const off = !h.enabled || offByFile;
   const name = `${h.event} ${h.matcher ?? ""}`.trim();
   return (
@@ -276,7 +277,7 @@ function HookRow({
           </span>
           <span className={chip}>{h.handler.type}</span>
           {h.handler.timeout !== undefined && <span className={chip}>{h.handler.timeout}s</span>}
-          {!h.enabled && <span className={chip}>disabled</span>}
+          {!h.enabled && <span className={chip}>{t("agents.common.disabled")}</span>}
         </div>
         <div className="truncate font-mono text-3xs text-muted-foreground">
           {hookSummary(h.handler)}

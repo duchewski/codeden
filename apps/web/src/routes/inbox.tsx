@@ -12,6 +12,7 @@ import { useClient } from "@/lib/api";
 import { groupInbox, type InboxFilter, inboxCounts, splitForDismiss } from "@/lib/inbox";
 import { useSnapshot } from "@/lib/queries";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import { PageHeader } from "./page-header";
 
 const NO_ITEMS: InboxItem[] = [];
@@ -19,20 +20,14 @@ const NO_ITEMS: InboxItem[] = [];
 /** The filters conflicts are listed and counted under (`inboxCounts`). */
 const conflictFilters: ReadonlySet<InboxFilter> = new Set(["all", "asks"]);
 
-const FILTERS: { id: InboxFilter; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "asks", label: "Needs an answer" },
-  { id: "reviews", label: "Reviews" },
-  { id: "problems", label: "Problems" },
-];
-
-const failedRuns = (n: number) => `${n} failed run${n === 1 ? "" : "s"}`;
-
 /**
  * Bulk clean-up of the failed runs group (§11.1): dismiss the ones that don't wait on you at
  * once, with Undo. Shown while at least two would go.
  */
 function DismissFailedRuns({ items }: { items: InboxItem[] }) {
+  const { t } = useTranslation();
+  const failedRuns = (n: number) =>
+    `${n} ${t(n === 1 ? "inbox.page.failedRun.one" : "inbox.page.failedRun.other")}`;
   const dismiss = useBulkDismiss(failedRuns);
   const notices = splitForDismiss(items).dismiss;
   if (notices.length < 2) return null;
@@ -44,15 +39,16 @@ function DismissFailedRuns({ items }: { items: InboxItem[] }) {
       onClick={() => dismiss.mutate(notices)}
       disabled={dismiss.isPending}
     >
-      Dismiss all
+      {t("inbox.page.dismissAll")}
     </Button>
   );
 }
 
 /** Placeholder rows while the inbox loads: never a count or "all caught up" before it has. */
 function InboxLoading() {
+  const { t } = useTranslation();
   return (
-    <div role="status" aria-label="Loading the inbox" aria-busy className="space-y-5">
+    <div role="status" aria-label={t("inbox.page.loadingAria")} aria-busy className="space-y-5">
       <Skeleton className="h-3 w-28" />
       <Skeleton className="h-24 w-full rounded-xl" />
       <Skeleton className="h-24 w-full rounded-xl" />
@@ -67,6 +63,13 @@ function InboxLoading() {
  */
 export function InboxPage({ focusItemId }: { focusItemId?: string }) {
   const client = useClient();
+  const { t } = useTranslation();
+  const FILTERS: { id: InboxFilter; label: string }[] = [
+    { id: "all", label: t("inbox.page.filter.all") },
+    { id: "asks", label: t("inbox.page.filter.asks") },
+    { id: "reviews", label: t("inbox.page.filter.reviews") },
+    { id: "problems", label: t("inbox.page.filter.problems") },
+  ];
   // Not `useSnapshotData`: its empty fallback would read as "nothing waiting" until the snapshot
   // arrives (a direct load, a deep link, a slow connection), so loading is told apart (#400).
   const { data: snapshot } = useSnapshot();
@@ -128,8 +131,12 @@ export function InboxPage({ focusItemId }: { focusItemId?: string }) {
     <>
       <PageHeader
         icon={<Inbox />}
-        title="Inbox"
-        meta={countKnown("all") ? `${counts.all} waiting on you` : "Loading…"}
+        title={t("inbox.page.title")}
+        meta={
+          countKnown("all")
+            ? `${counts.all} ${t("inbox.page.waitingCount")}`
+            : t("inbox.page.loadingMeta")
+        }
         actions={<DismissView items={viewItems} alsoStaying={viewConflicts} />}
       />
       <div className="min-h-0 flex-1 overflow-y-auto scroll-thin">
@@ -158,7 +165,7 @@ export function InboxPage({ focusItemId }: { focusItemId?: string }) {
           ) : body === "conflicts-error" ? (
             <EmptyState
               icon={<AlertTriangle />}
-              title="Couldn't check for merge conflicts"
+              title={t("inbox.page.conflictsError")}
               className="py-24"
               action={
                 <Button
@@ -167,21 +174,23 @@ export function InboxPage({ focusItemId }: { focusItemId?: string }) {
                   onClick={() => void conflicts.refetch()}
                   disabled={conflicts.isFetching}
                 >
-                  Try again
+                  {t("inbox.page.tryAgain")}
                 </Button>
               }
             >
               {conflicts.error?.message}
             </EmptyState>
           ) : body === "empty" ? (
-            <EmptyState icon={<CheckCheck />} title="You're all caught up" className="py-24">
-              Questions, approvals, PRs ready for review and failed runs show up here.
+            <EmptyState icon={<CheckCheck />} title={t("inbox.page.empty.title")} className="py-24">
+              {t("inbox.page.empty.body")}
             </EmptyState>
           ) : (
             <div className="space-y-9">
               {showConflicts && (
                 <section>
-                  <SectionLabel className="mb-3">Conflicts · {conflictList.length}</SectionLabel>
+                  <SectionLabel className="mb-3">
+                    {t("inbox.page.conflictsSection")} · {conflictList.length}
+                  </SectionLabel>
                   <div className="space-y-4">
                     {conflictList.map((c) => (
                       <div
@@ -216,7 +225,7 @@ export function InboxPage({ focusItemId }: { focusItemId?: string }) {
 
           {resolved.length > 0 && (
             <section className="mt-12">
-              <SectionLabel className="mb-3">Recently resolved</SectionLabel>
+              <SectionLabel className="mb-3">{t("inbox.page.recentlyResolved")}</SectionLabel>
               <div className="space-y-3">
                 {resolved.map((item) => (
                   <InboxEntry key={item.id} item={item} focused={item.id === focusItemId} />

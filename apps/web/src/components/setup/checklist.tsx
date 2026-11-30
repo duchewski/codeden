@@ -27,27 +27,16 @@ import { copyWithFeedback } from "@/lib/copy";
 import { platform } from "@/lib/platform";
 import { useSetupStatus, useSnapshotData } from "@/lib/queries";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import { ClaudeSupportRow } from "./claude-support";
 
 type RowState = SetupCheck["state"] | "checking";
 
-/** Placeholder rows while the first detection runs. */
-const PENDING: { id: string; label: string }[] = [
-  { id: "claude", label: "Claude Code" },
-  { id: "codex", label: "Codex" },
-  { id: "opencode", label: "OpenCode" },
-  { id: "cursor", label: "Cursor" },
-  { id: "gemini", label: "Gemini CLI" },
-  { id: "gh", label: "GitHub CLI" },
-  { id: "git", label: "git identity" },
-  { id: "browser", label: "Browser for agents" },
-];
-
-const fixLabel: Record<NonNullable<SetupCheck["fix"]>["kind"], string> = {
-  install: "Install",
-  login: "Sign in",
-  upgrade: "Upgrade",
-  configure: "Set up",
+const FIX_LABEL_KEYS: Record<NonNullable<SetupCheck["fix"]>["kind"], string> = {
+  install: "setup.checklist.fix.install",
+  login: "setup.checklist.fix.signIn",
+  upgrade: "setup.checklist.fix.upgrade",
+  configure: "setup.checklist.fix.setup",
 };
 
 function StateIcon({ state }: { state: RowState }) {
@@ -83,11 +72,12 @@ function StateIcon({ state }: { state: RowState }) {
  * the underlying error. Collapsed by default; nothing when the check has neither.
  */
 function CheckDetails({ check }: { check: SetupCheck }) {
+  const { t } = useTranslation();
   const broken = check.broken ?? [];
   if (broken.length === 0 && !check.detail) return null;
   return (
     <details className="mt-1 text-2xs text-muted-foreground" data-testid="check-details">
-      <summary className="cursor-pointer select-none">Details</summary>
+      <summary className="cursor-pointer select-none">{t("setup.checklist.details")}</summary>
       {broken.length > 0 && (
         <ul className="mt-1 space-y-1">
           {broken.map((b) => (
@@ -116,6 +106,7 @@ export { useSetupStatus };
 
 /** First-run checklist (§14): parallel checks with live ticks; one fix per failed check. */
 export function SetupChecklist() {
+  const { t } = useTranslation();
   const client = useClient();
   const queryClient = useQueryClient();
   const [fixing, setFixing] = useState<SetupCheck | null>(null);
@@ -144,9 +135,20 @@ export function SetupChecklist() {
     if (check) void recheck(check);
   };
 
+  // Tool names are data; only the browser row has translatable copy.
+  const pending: { id: string; label: string }[] = [
+    { id: "claude", label: "Claude Code" },
+    { id: "codex", label: "Codex" },
+    { id: "opencode", label: "OpenCode" },
+    { id: "cursor", label: "Cursor" },
+    { id: "gemini", label: "Gemini CLI" },
+    { id: "gh", label: "GitHub CLI" },
+    { id: "git", label: "git identity" },
+    { id: "browser", label: t("setup.checklist.tool.browser") },
+  ];
   const rows: { id: string; label: string; check?: SetupCheck }[] = data
     ? data.checks.map((c) => ({ id: c.id, label: c.label, check: c }))
-    : PENDING;
+    : pending;
 
   return (
     <>
@@ -183,7 +185,7 @@ export function SetupChecklist() {
                     )}
                     title={c?.message}
                   >
-                    {state === "checking" ? "Checking…" : c?.message}
+                    {state === "checking" ? t("setup.checklist.checking") : c?.message}
                   </div>
                   {c && needsAttention && <CheckDetails check={c} />}
                 </div>
@@ -194,7 +196,9 @@ export function SetupChecklist() {
                       variant="ghost"
                       className="min-w-0 max-w-56 shrink font-mono text-muted-foreground"
                       title={c.fix.command}
-                      onClick={() => void copyWithFeedback(c.fix?.command ?? "", "Command copied")}
+                      onClick={() =>
+                        void copyWithFeedback(c.fix?.command ?? "", t("setup.checklist.copyToast"))
+                      }
                     >
                       <Copy /> <span className="truncate">{c.fix.command}</span>
                     </Button>
@@ -206,7 +210,7 @@ export function SetupChecklist() {
                       ) : (
                         <Wrench />
                       )}
-                      {fixLabel[c.fix.kind]}
+                      {t(FIX_LABEL_KEYS[c.fix.kind])}
                     </Button>
                   </div>
                 )}
@@ -217,10 +221,7 @@ export function SetupChecklist() {
         })}
       </div>
       <div className="mt-2 flex items-start gap-3">
-        <p className="flex-1 text-2xs text-muted-foreground">
-          CodeDen reuses your existing logins and never stores provider or GitHub credentials. At
-          least one agent provider is required; GitHub is recommended.
-        </p>
+        <p className="flex-1 text-2xs text-muted-foreground">{t("setup.checklist.note")}</p>
         <Button
           size="xs"
           variant="ghost"
@@ -228,14 +229,14 @@ export function SetupChecklist() {
           disabled={rechecking}
           onClick={() => void recheck()}
         >
-          <RefreshCw className={cn(rechecking && "animate-spin")} /> Re-check
+          <RefreshCw className={cn(rechecking && "animate-spin")} /> {t("setup.checklist.recheck")}
         </Button>
       </div>
       <Dialog open={fixing !== null} onOpenChange={(o) => !o && closeFix()}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>
-              {fixing?.fix ? fixLabel[fixing.fix.kind] : ""} · {fixing?.label}
+              {fixing?.fix ? t(FIX_LABEL_KEYS[fixing.fix.kind]) : ""} · {fixing?.label}
             </DialogTitle>
             <DialogDescription>
               {fixing?.fix?.kind === "login"
@@ -253,12 +254,12 @@ export function SetupChecklist() {
                 size="sm"
                 onClick={() => fixing.fix?.url && platform.openExternal(fixing.fix.url)}
               >
-                Install guide
+                {t("setup.checklist.installGuide")}
               </Button>
             ) : (
               <span />
             )}
-            <Button onClick={closeFix}>Done, re-check</Button>
+            <Button onClick={closeFix}>{t("setup.checklist.doneRecheck")}</Button>
           </div>
         </DialogContent>
       </Dialog>

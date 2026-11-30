@@ -31,6 +31,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useClient } from "@/lib/api";
 import { useRecheckSetup, useSession, useSetupStatus, useSnapshotData } from "@/lib/queries";
 import { useReviewBlocked } from "@/lib/session-actions";
+import { useTranslation } from "@/stores/locale";
 import { useUiStore } from "@/stores/ui";
 import { initialHandoffChoice } from "./handoff-dialog";
 
@@ -126,6 +127,7 @@ function ReviewForm({
   asked: string | null;
   onDone: () => void;
 }) {
+  const { t } = useTranslation();
   const providers = useSnapshotData((s) => s.runner.providers, []);
   const checks = useSetupStatus({ staleTime: 60_000 }).data?.checks;
   // Until the user picks, the default follows the setup checks as they arrive.
@@ -157,7 +159,7 @@ function ReviewForm({
     <DialogContent className="sm:max-w-lg" data-testid="review-dialog">
       <DialogHeader>
         <DialogTitle className="flex items-center gap-2">
-          <ScanSearch className="size-4 text-muted-foreground" /> Review with another agent
+          <ScanSearch className="size-4 text-muted-foreground" /> {t("thread.review.title")}
         </DialogTitle>
         <DialogDescription>
           A new session reviews this session's changes and reports a verdict with its findings. It
@@ -168,7 +170,7 @@ function ReviewForm({
       </DialogHeader>
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
-          <Label>Review with</Label>
+          <Label>{t("thread.review.with")}</Label>
           <div className="w-fit rounded-lg border border-border px-1 py-0.5">
             <ModelPicker
               providers={providers}
@@ -186,8 +188,8 @@ function ReviewForm({
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="review-focus">
-            What should it focus on?{" "}
-            <span className="font-normal text-muted-foreground">Optional</span>
+            {t("thread.review.focusLabel")}{" "}
+            <span className="font-normal text-muted-foreground">{t("thread.review.optional")}</span>
           </Label>
           <Textarea
             id="review-focus"
@@ -231,14 +233,14 @@ function ReviewForm({
               disabled={recheck.isPending}
               onClick={() => recheck.mutate()}
             >
-              {recheck.isPending ? "Checking…" : "Check again"}
+              {recheck.isPending ? t("thread.review.checking") : t("thread.review.checkAgain")}
             </Button>
           </div>
         )}
       </div>
       <DialogFooter>
         <Button variant="ghost" onClick={onDone}>
-          Cancel
+          {t("thread.review.cancel")}
         </Button>
         <Button onClick={submit} disabled={problem !== null || review.isPending}>
           {review.isPending && <Loader2 className="animate-spin" aria-hidden />}

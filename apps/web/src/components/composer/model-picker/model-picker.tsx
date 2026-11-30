@@ -11,6 +11,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useSetupStatus } from "@/lib/queries";
 import { matchesCombo, shortcut } from "@/lib/shortcuts";
+import { useTranslation } from "@/stores/locale";
 import { isCustom, withCustomModels } from "./custom";
 import { EffortColumn, focusEffort } from "./effort-column";
 import { isHidden, visibleRows } from "./hidden";
@@ -92,11 +93,12 @@ export function ModelPicker({
   switchHint,
   effort: offerEffort = true,
   disabled,
-  placeholder = "Choose a model",
+  placeholder,
   footer,
   shortcut: listen,
   align = "start",
 }: ModelPickerProps) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const checks = useSetupStatus({ staleTime: 60_000 }).data?.checks;
   const [open, setOpen] = useState(false);
@@ -150,7 +152,7 @@ export function ModelPicker({
           label:
             tab?.kind === "provider"
               ? `Refresh ${tab.provider.displayName}'s models`
-              : "Refresh every provider's models",
+              : t("composer.model.refreshAll"),
           busy: models.refreshing,
           onRefresh: () => void models.refresh(refreshIds, projectId),
         }
@@ -279,7 +281,7 @@ export function ModelPicker({
           modelId={shown?.model ?? null}
           effort={offerEffort ? effort : null}
           levels={offerEffort ? levels : []}
-          placeholder={placeholder}
+          placeholder={placeholder ?? t("composer.model.chooseModel")}
           ready={!provider || providerAvailability(provider.id, checks).ready}
         />
       </PopoverTrigger>
@@ -297,7 +299,7 @@ export function ModelPicker({
       >
         {tabs.length === 0 ? (
           <p className="w-72 px-4 py-6 text-center text-xs text-muted-foreground">
-            No providers are connected. Check that the runner is running.
+            {t("composer.model.noProviders")}
           </p>
         ) : (
           <div className="flex h-80 max-sm:h-auto max-sm:flex-col">
@@ -332,11 +334,7 @@ export function ModelPicker({
                   highlight={highlight}
                   onHighlight={setHighlight}
                   notice={notice}
-                  empty={
-                    tab?.kind === "favorites"
-                      ? "No favourites yet. Star a model to pin it here."
-                      : undefined
-                  }
+                  empty={tab?.kind === "favorites" ? t("composer.model.noFavourites") : undefined}
                   isFavorite={(row) => starred.has(row.key)}
                   isHidden={(row) => isHidden(hidden, row.provider.id, row.model.id)}
                   isCustom={(row) =>

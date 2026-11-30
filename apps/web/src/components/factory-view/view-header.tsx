@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { useClient } from "@/lib/api";
 import { factoryKeys } from "@/lib/factory";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import type { ViewMode } from "./view-mode";
 import { ViewModeToggle } from "./view-mode-toggle";
 
@@ -37,8 +38,9 @@ function useFullscreen() {
 }
 
 function LoopChip({ f }: { f: FactoryStatus }) {
+  const { locale } = useTranslation();
   const stopped = f.killSwitch || f.globalKillSwitch || f.loopState === "stopped";
-  const loop = LOOP_LABEL[stopped ? "stopped" : f.loopState];
+  const loop = LOOP_LABEL(locale)[stopped ? "stopped" : f.loopState];
   const why = f.globalKillSwitch
     ? "global kill switch"
     : f.killSwitch
@@ -115,12 +117,13 @@ export function ViewHeader({
 }) {
   const client = useClient();
   const queryClient = useQueryClient();
+  const { t, locale } = useTranslation();
   const full = useFullscreen();
   const stopped = f.killSwitch || f.globalKillSwitch || f.loopState === "stopped";
   const resume = useMutation({
     mutationFn: () => client.factory.resume(f.projectId),
     onSuccess: () => {
-      toast.success("Loop resumed");
+      toast.success(t("factory.panel.loop_resumed"));
       void queryClient.invalidateQueries({ queryKey: factoryKeys.all });
     },
     onError: (e) => toast.error("Couldn't resume", { description: e.message }),
@@ -137,7 +140,7 @@ export function ViewHeader({
         <div className="min-w-0">
           <h1 className="truncate text-[15px] leading-tight font-semibold">{project.name}</h1>
           <div className="flex min-w-0 items-center gap-1.5 text-2xs text-muted-foreground">
-            <span className="shrink-0">{MODE_LABEL[f.mode]}</span>
+            <span className="shrink-0">{MODE_LABEL(locale)[f.mode]}</span>
             {f.experimental && <ExperimentalBadge />}
           </div>
         </div>
@@ -147,13 +150,13 @@ export function ViewHeader({
       <div className="flex items-center gap-1.5">
         <Count
           n={needsPerson}
-          label="need you"
+          label={t("factory.view.stats.needYou")}
           tone="waiting"
           icon={<UserRound className="size-3" aria-hidden />}
         />
         <Count
           n={failed}
-          label="failed"
+          label={t("factory.view.stats.failed")}
           tone="failed"
           icon={<AlertTriangle className="size-3" aria-hidden />}
         />
@@ -161,7 +164,7 @@ export function ViewHeader({
       <div className="ml-auto flex flex-wrap items-center gap-1">
         {f.loopState === "paused" && !stopped && !f.drain && (
           <Button size="sm" onClick={() => resume.mutate()} disabled={resume.isPending}>
-            <Play /> Resume
+            <Play /> {t("factory.view.header.resume")}
           </Button>
         )}
         <FactoryRunButtons f={f} stopped={stopped} />
@@ -180,11 +183,19 @@ export function ViewHeader({
             variant="ghost"
             onClick={full.toggle}
             // The text hides on phones; the name stays.
-            aria-label={full.on ? "Exit full screen" : "Full screen"}
+            aria-label={
+              full.on
+                ? t("factory.view.header.exitFullscreen")
+                : t("factory.view.header.fullscreen")
+            }
             data-testid="factory-view-fullscreen"
           >
             {full.on ? <Minimize /> : <Maximize />}
-            <span className="hidden sm:inline">{full.on ? "Exit full screen" : "Full screen"}</span>
+            <span className="hidden sm:inline">
+              {full.on
+                ? t("factory.view.header.exitFullscreen")
+                : t("factory.view.header.fullscreen")}
+            </span>
           </Button>
         )}
         <Button size="sm" variant="ghost" asChild>
@@ -195,7 +206,7 @@ export function ViewHeader({
             onClick={() => full.on && void document.exitFullscreen().catch(() => {})}
             data-testid="factory-view-exit"
           >
-            <X /> <span className="hidden sm:inline">Exit</span>
+            <X /> <span className="hidden sm:inline">{t("factory.view.header.exit")}</span>
             <span className="sr-only sm:hidden">Exit the factory view</span>
           </Link>
         </Button>

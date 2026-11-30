@@ -10,6 +10,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useClient } from "@/lib/api";
 import { automationKeys, toastRunResult } from "@/lib/automations";
+import { useTranslation } from "@/stores/locale";
 
 const fail = (title: string) => (e: Error) => toast.error(title, { description: e.message });
 
@@ -30,6 +31,7 @@ export function useAutomationActions(projectId: string) {
   const client = useClient();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [conflict, setConflict] = useState<RunConflict | null>(null);
   const refresh = () => void queryClient.invalidateQueries({ queryKey: automationKeys.all });
 
@@ -41,10 +43,14 @@ export function useAutomationActions(projectId: string) {
         v.item.automation.target.type === "all_projects" ? projectId : undefined,
       ),
     onSuccess: (_d, v) => {
-      toast.success(`${v.item.automation.name} ${v.enabled ? "on" : "off"}`);
+      toast.success(
+        v.enabled
+          ? t("automationsMore.actions.toast.toggleOn", { name: v.item.automation.name })
+          : t("automationsMore.actions.toast.toggleOff", { name: v.item.automation.name }),
+      );
       refresh();
     },
-    onError: fail("Couldn't change the automation"),
+    onError: fail(t("automationsMore.actions.toast.toggleFailed")),
   });
 
   const pause = useMutation({
@@ -53,19 +59,27 @@ export function useAutomationActions(projectId: string) {
         ? client.automations.pause(v.id, projectId)
         : client.automations.resume(v.id, projectId),
     onSuccess: (_d, v) => {
-      toast.success(v.paused ? "Paused in this project" : "Resumed");
+      toast.success(
+        v.paused
+          ? t("automationsMore.actions.toast.paused")
+          : t("automationsMore.actions.toast.resumed"),
+      );
       refresh();
     },
-    onError: fail("Couldn't change the schedule"),
+    onError: fail(t("automationsMore.actions.toast.scheduleFailed")),
   });
 
   const skipNext = useMutation({
     mutationFn: (id: string) => client.automations.skipNext(id, projectId),
     onSuccess: (skipped) => {
-      toast.success(skipped ? "Next run skipped" : "Nothing scheduled to skip");
+      toast.success(
+        skipped
+          ? t("automationsMore.actions.toast.skipped")
+          : t("automationsMore.actions.toast.nothingToSkip"),
+      );
       refresh();
     },
-    onError: fail("Couldn't skip the next run"),
+    onError: fail(t("automationsMore.actions.toast.skipFailed")),
   });
 
   const onRun = (res: RunAutomationResponse, item: { id: string; name: string }) => {
@@ -90,34 +104,38 @@ export function useAutomationActions(projectId: string) {
     mutationFn: (v: { id: string; name: string; conflict?: ConflictDecision }) =>
       client.automations.run(v.id, { projectId, conflict: v.conflict }),
     onSuccess: (res, v) => onRun(res, v),
-    onError: fail("Couldn't run the automation"),
+    onError: fail(t("automationsMore.actions.toast.runFailed")),
   });
 
   const cancelRun = useMutation({
     mutationFn: (runId: string) => client.automations.cancelRun(runId),
     onSuccess: () => {
-      toast.success("Queued run cancelled");
+      toast.success(t("automationsMore.actions.toast.cancelled"));
       refresh();
     },
-    onError: fail("Couldn't cancel the run"),
+    onError: fail(t("automationsMore.actions.toast.cancelFailed")),
   });
 
   const unskipNext = useMutation({
     mutationFn: (id: string) => client.automations.unskipNext(id, projectId),
     onSuccess: (next) => {
-      toast.success(next ? "The next run will happen" : "Nothing was skipped");
+      toast.success(
+        next
+          ? t("automationsMore.actions.toast.unskipDone")
+          : t("automationsMore.actions.toast.unskipNothing"),
+      );
       refresh();
     },
-    onError: fail("Couldn't undo the skip"),
+    onError: fail(t("automationsMore.actions.toast.unskipFailed")),
   });
 
   const clearOverride = useMutation({
     mutationFn: (id: string) => client.automations.clearOverride(id, projectId),
     onSuccess: () => {
-      toast.success("Follows the automation's own switch again");
+      toast.success(t("automationsMore.actions.toast.overrideCleared"));
       refresh();
     },
-    onError: fail("Couldn't clear the project override"),
+    onError: fail(t("automationsMore.actions.toast.overrideFailed")),
   });
 
   return {

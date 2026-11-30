@@ -8,6 +8,16 @@ import {
   type SessionStatus,
 } from "@codeden/contracts";
 import { stepLabel } from "@/components/factory/meta";
+import { type Locale, t, useLocaleStore } from "@/stores/locale";
+
+/**
+ * Labels resolve at call time, never at module load: LanguagePicker can change the locale without
+ * a page reload. Capturing `useLocaleStore.getState().locale` in a module-level constant would freeze
+ * every label at the language that happened to be active on first import. React callers pass the
+ * locale from `useTranslation()` (which also subscribes them to changes); non-React helpers can omit
+ * it and read the store at call time.
+ */
+const currentLocale = (): Locale => useLocaleStore.getState().locale;
 
 /**
  * The Factory view's pipeline (§10.1): every work item of `factory_status` placed on one stage
@@ -16,40 +26,44 @@ import { stepLabel } from "@/components/factory/meta";
  */
 
 /** The stages, left to right. */
-export const VIEW_STAGES = [
-  {
-    id: "intake",
-    label: "Intake",
-    hint: "New issues from trusted authors (and the scout in a dark factory), before their type is known.",
-  },
-  {
-    id: "type",
-    label: "Identify type",
-    hint: "Sorted into bug, feature or docs, and waiting for a free agent, in the order agents take them.",
-  },
-  {
-    id: "building",
-    label: "Building",
-    hint: "An agent reproduces the bug or analyzes the feature, then implements it and opens a pull request.",
-  },
-  {
-    id: "reviewing",
-    label: "Reviewing",
-    hint: "The independent reviewer, the merge checks and CI.",
-  },
-  {
-    id: "merge",
-    label: "Merge queue",
-    hint: "Every check passed and auto-merge is on: they merge in this order, seconds apart. Pull requests a person merges wait in Needs you.",
-  },
-  {
-    id: "merged",
-    label: "Merged",
-    hint: "Merged today. Right after an automatic merge, CI on the default branch is watched.",
-  },
-] as const;
+export function VIEW_STAGES(
+  locale: Locale = currentLocale(),
+) {
+  return [
+    {
+      id: "intake",
+      label: t("factory.meta.stage.intake", locale),
+      hint: "New issues from trusted authors (and the scout in a dark factory), before their type is known.",
+    },
+    {
+      id: "type",
+      label: "Identify type",
+      hint: "Sorted into bug, feature or docs, and waiting for a free agent, in the order agents take them.",
+    },
+    {
+      id: "building",
+      label: "Building",
+      hint: "An agent reproduces the bug or analyzes the feature, then implements it and opens a pull request.",
+    },
+    {
+      id: "reviewing",
+      label: "Reviewing",
+      hint: "The independent reviewer, the merge checks and CI.",
+    },
+    {
+      id: "merge",
+      label: "Merge queue",
+      hint: "Every check passed and auto-merge is on: they merge in this order, seconds apart. Pull requests a person merges wait in Needs you.",
+    },
+    {
+      id: "merged",
+      label: t("factory.meta.prState.merged", locale),
+      hint: "Merged today. Right after an automatic merge, CI on the default branch is watched.",
+    },
+  ] as const;
+}
 
-export type ViewStageId = (typeof VIEW_STAGES)[number]["id"];
+export type ViewStageId = ReturnType<typeof VIEW_STAGES>[number]["id"];
 
 /**
  * Where a card is drawn: a pipeline stage, or the lane of work that waits on a person (whatever
@@ -63,7 +77,9 @@ export interface ViewNeed {
   label: string;
 }
 
-export const NEEDS_YOU_LABEL = "Needs you";
+export function NEEDS_YOU_LABEL(locale: Locale = currentLocale()): string {
+  return t("factory.view.stage.needsYou", locale);
+}
 
 /**
  * A card's state marker, one of four on every card:
@@ -75,12 +91,14 @@ export const NEEDS_YOU_LABEL = "Needs you";
  */
 export type CardState = "running" | "waiting" | "person" | "failed";
 
-export const CARD_STATE_LABEL: Record<CardState, string> = {
-  running: "Running",
-  waiting: "Waiting",
-  person: "Needs a person",
-  failed: "Failed",
-};
+export function CARD_STATE_LABEL(locale: Locale = currentLocale()): Record<CardState, string> {
+  return {
+    running: t("factory.view.state.running", locale),
+    waiting: t("factory.view.stage.waiting", locale),
+    person: t("factory.view.stage.needsPerson", locale),
+    failed: t("factory.view.stage.failed", locale),
+  };
+}
 
 /** What the view knows about a session from the snapshot. */
 export interface SessionInfo {
@@ -257,6 +275,7 @@ function activityOf(
   w: FactoryWorkItem,
   pr: FactoryPrEntry | null,
   session: SessionInfo | undefined,
+  locale: Locale,
 ): string {
   const outcome = w.stage === "failed" || w.stage === "escalated" ? (w.reason ?? w.note) : null;
   return (
@@ -265,7 +284,7 @@ function activityOf(
     pr?.note ??
     w.note ??
     (w.stage === "watching" ? "Watching CI on the default branch" : null) ??
-    (w.stage === "merged" ? "Merged" : stepLabel(w.step, w.type))
+    (w.stage === "merged" ? t("factory.meta.prState.merged", locale) : stepLabel(w.step, w.type, locale))
   );
 }
 
@@ -274,6 +293,7 @@ export function viewPipeline(
   f: FactoryStatus,
   sessions: ReadonlyMap<string, SessionInfo>,
   now: number = Date.now(),
+  locale: Locale = currentLocale(),
 ): ViewPipeline {
   const stages: Record<ViewStageId, ViewCard[]> = {
     intake: [],
@@ -300,7 +320,7 @@ export function viewPipeline(
       place,
       state: stateOf(w, pr, session),
       pr,
-      activity: activityOf(w, pr, session),
+      activity: activityOf(w, pr, session, locale),
       since: w.stepSince ?? w.updatedAt,
       sessionId,
       need,
@@ -347,8 +367,11 @@ export function cardNumber(w: FactoryWorkItem): string {
 }
 
 /** The card's state in words, for its accessible name and the sheet ("Waiting, merged"). */
-export function cardStateLabel(card: Pick<ViewCard, "state" | "item">): string {
-  const state = CARD_STATE_LABEL[card.state];
+export function cardStateLabel(
+  card: Pick<ViewCard, "state" | "item">,
+  locale: Locale = currentLocale(),
+): string {
+  const state = CARD_STATE_LABEL(locale)[card.state];
   return card.item.stage === "merged" ? `${state}, merged` : state;
 }
 
@@ -356,10 +379,17 @@ export function cardStateLabel(card: Pick<ViewCard, "state" | "item">): string {
  * The pull request's place and state in a few words, e.g. "Queued #2" or "Updating · #1".
  * Null when it says nothing the card doesn't (checking, merged, superseded).
  */
-export function prLabel(pr: FactoryPrEntry | null, labels: Record<string, string>): string | null {
+export function prLabel(
+  pr: FactoryPrEntry | null,
+  labels: Record<string, string>,
+  locale: Locale = currentLocale(),
+): string | null {
   if (!pr || pr.state === "checking" || pr.state === "merged" || pr.state === "superseded")
     return null;
-  if (pr.state === "queued") return pr.queuePosition ? `Queued #${pr.queuePosition}` : "Queued";
+  if (pr.state === "queued") {
+    const queued = t("factory.meta.step.queued", locale);
+    return pr.queuePosition ? `${queued} #${pr.queuePosition}` : queued;
+  }
   const label = labels[pr.state] ?? pr.state;
   return pr.queuePosition ? `${label} · #${pr.queuePosition}` : label;
 }
@@ -372,9 +402,9 @@ export function placesOf(p: ViewPipeline): Map<string, ViewPlace> {
   return places;
 }
 
-export function placeLabel(place: ViewPlace): string {
-  if (place === "needs_you") return NEEDS_YOU_LABEL;
-  return VIEW_STAGES.find((s) => s.id === place)?.label ?? place;
+export function placeLabel(place: ViewPlace, locale: Locale = currentLocale()): string {
+  if (place === "needs_you") return NEEDS_YOU_LABEL(locale);
+  return VIEW_STAGES(locale).find((s) => s.id === place)?.label ?? place;
 }
 
 /**
@@ -384,6 +414,7 @@ export function placeLabel(place: ViewPlace): string {
 export function describeMoves(
   before: ReadonlyMap<string, ViewPlace>,
   after: ViewPipeline,
+  locale: Locale = currentLocale(),
 ): string[] {
   const lines: string[] = [];
   for (const card of [...Object.values(after.stages).flat(), ...after.needsYou]) {
@@ -392,8 +423,8 @@ export function describeMoves(
     const name = cardNumber(card.item);
     lines.push(
       was
-        ? `${name} moved to ${placeLabel(card.place)}.`
-        : `${name} arrived in ${placeLabel(card.place)}.`,
+        ? `${name} moved to ${placeLabel(card.place, locale)}.`
+        : `${name} arrived in ${placeLabel(card.place, locale)}.`,
     );
   }
   return lines;

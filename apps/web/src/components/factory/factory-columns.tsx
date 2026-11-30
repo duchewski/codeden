@@ -14,6 +14,7 @@ import { useClient } from "@/lib/api";
 import { factoryKeys } from "@/lib/factory";
 import { ago } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import { CHECK_HELP, CHECK_LABEL, STAGE_LABEL } from "./meta";
 import { RetryButton } from "./retry-button";
 
@@ -127,10 +128,11 @@ const checkStyle = {
 
 /** One merge-check result as a small pill (detail in the tooltip). */
 export function CheckPill({ check }: { check: MergeCheck }) {
+  const { locale } = useTranslation();
   const s = checkStyle[check.state];
   return (
     <span
-      title={check.detail ?? CHECK_HELP[check.name]}
+      title={check.detail ?? CHECK_HELP(locale)[check.name]}
       className={cn(
         "inline-flex h-5 items-center gap-1 rounded-full border px-1.5 text-3xs",
         s.cls,
@@ -140,7 +142,7 @@ export function CheckPill({ check }: { check: MergeCheck }) {
       data-state={check.state}
     >
       {check.escalate ? <AlertTriangle className="size-2.5" /> : <s.icon className="size-2.5" />}
-      {CHECK_LABEL[check.name]}
+      {CHECK_LABEL(locale)[check.name]}
     </span>
   );
 }
@@ -198,6 +200,7 @@ export function RecentColumn({
   projectId: string;
   recent: FactoryWorkItem[];
 }) {
+  const { locale } = useTranslation();
   return (
     <Column title="Recent merges & reverts" count={recent.length}>
       {recent.map((w) => {
@@ -212,7 +215,7 @@ export function RecentColumn({
               {w.title}
             </span>
             <span className={cn("ml-auto shrink-0 text-3xs", s.cls)}>
-              {STAGE_LABEL[w.stage].label.toLowerCase()} · {ago(w.updatedAt)}
+              {STAGE_LABEL(locale)[w.stage].label.toLowerCase()} · {ago(w.updatedAt)}
             </span>
           </>
         );

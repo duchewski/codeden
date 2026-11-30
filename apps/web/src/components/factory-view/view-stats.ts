@@ -1,5 +1,15 @@
 import type { FactoryStatus } from "@codeden/contracts";
 import { compact, plural, usd } from "@/lib/format";
+import { type Locale, t, useLocaleStore } from "@/stores/locale";
+
+/**
+ * Labels resolve at call time, never at module load: LanguagePicker can change the locale without
+ * a page reload. Capturing `useLocaleStore.getState().locale` in a module-level constant would freeze
+ * every label at the language that happened to be active on first import. React callers pass the
+ * locale from `useTranslation()` (which also subscribes them to changes); non-React helpers can omit
+ * it and read the store at call time.
+ */
+const currentLocale = (): Locale => useLocaleStore.getState().locale;
 
 /**
  * The Factory view's stats strip: six figures, each with an optional small bar. Where the
@@ -45,7 +55,7 @@ export function mergePathNote(stats: FactoryStatus["stats"]): string | undefined
   return `${stats.fastMerges7d} fast · ${stats.retestedMerges7d} re-tested, 7 days`;
 }
 
-export function viewStats(f: FactoryStatus): StatTile[] {
+export function viewStats(f: FactoryStatus, locale: Locale = currentLocale()): StatTile[] {
   const budgetUsd = f.limits.dailyBudget.usd;
   const budgetTokens = f.limits.dailyBudget.tokens;
   const open = openPrs(f);
@@ -56,7 +66,7 @@ export function viewStats(f: FactoryStatus): StatTile[] {
   return [
     {
       id: "spend",
-      label: "Spend today",
+      label: t("factory.view.stats.spendToday", locale),
       value: budgetUsd ? usd(f.spendToday.usd) : compact(f.spendToday.tokens),
       detail: budgetUsd
         ? `of ${usd(budgetUsd)}`
@@ -72,7 +82,7 @@ export function viewStats(f: FactoryStatus): StatTile[] {
     f.limits.autoMerge
       ? {
           id: "merges",
-          label: "Merges today",
+          label: t("factory.view.stats.mergesToday", locale),
           value: String(f.mergesToday),
           detail: `of ${f.limits.maxMergesPerDay} a day`,
           bar: { value: f.mergesToday, max: f.limits.maxMergesPerDay, warn: false },
@@ -80,21 +90,21 @@ export function viewStats(f: FactoryStatus): StatTile[] {
         }
       : {
           id: "merges",
-          label: "Merges today",
+          label: t("factory.view.stats.mergesToday", locale),
           value: String(stats.mergedToday),
           detail: "auto-merge off",
           ...(paths ? { note: paths } : {}),
         },
     {
       id: "agents",
-      label: "Agents working",
+      label: t("factory.view.stats.agentsWorking", locale),
       value: String(f.activeSessions),
       detail: `of ${f.limits.maxConcurrentSessions}`,
       bar: { value: f.activeSessions, max: f.limits.maxConcurrentSessions, warn: false },
     },
     {
       id: "prs",
-      label: "Open PRs",
+      label: t("factory.view.stats.openPrs", locale),
       value: String(open.length),
       detail: forYou > 0 ? `${forYou} for you` : queued > 0 ? `${queued} queued` : undefined,
     },

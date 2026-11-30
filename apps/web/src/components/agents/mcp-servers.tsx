@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useClient } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import { specSummary } from "./mcp-form";
 import { McpServerDialog } from "./mcp-server-dialog";
 import { McpTestResultView, useMcpTest } from "./mcp-test-result";
@@ -22,6 +23,7 @@ const entryKey = (s: McpServerEntry) => `${s.provider}:${s.scope}:${s.projectId 
 /** MCP servers from `.mcp.json`, Claude's user config and `~/.codex/config.toml` (§12.4). */
 export function McpServers({ projectId }: { projectId: string | null }) {
   const client = useClient();
+  const { t } = useTranslation();
   const list = useQuery({
     queryKey: ["agent-config-mcp", projectId],
     queryFn: () => client.agentConfig.listMcp(projectId),
@@ -53,7 +55,9 @@ export function McpServers({ projectId }: { projectId: string | null }) {
       setRemoving(null);
       void list.refetch();
       toast.success(`Removed ${s.name}`, {
-        description: res.backupPath ? `Backup: ${res.backupPath}` : res.file,
+        description: res.backupPath
+          ? t("agents.common.backup", { path: res.backupPath })
+          : res.file,
       });
     },
     onError: (e) => toast.error("Not removed", { description: e.message }),
@@ -64,21 +68,19 @@ export function McpServers({ projectId }: { projectId: string | null }) {
     <div data-testid="mcp-servers">
       <div className="mb-3 flex items-end justify-between gap-4">
         <div>
-          <h2 className="text-[15px] font-semibold tracking-tight">MCP servers</h2>
-          <p className="text-[13px] text-muted-foreground">
-            .mcp.json, Claude's user config and ~/.codex/config.toml, edited in place.
-          </p>
+          <h2 className="text-[15px] font-semibold tracking-tight">{t("agents.mcp.title")}</h2>
+          <p className="text-[13px] text-muted-foreground">{t("agents.mcp.help")}</p>
         </div>
         <Button size="sm" variant="outline" onClick={() => setDialog({ editing: null })}>
-          <Plus /> Add server
+          <Plus /> {t("agents.mcp.add")}
         </Button>
       </div>
       <div className="overflow-hidden rounded-xl border border-border bg-card">
         {list.isLoading && <Skeleton className="m-3 h-10" />}
         {list.error && <p className="p-4 text-xs text-status-failed">{list.error.message}</p>}
         {list.data && servers.length === 0 && (
-          <EmptyState icon={<Plug />} title="No MCP servers configured">
-            Add one to give your agents extra tools.
+          <EmptyState icon={<Plug />} title={t("agents.mcp.emptyTitle")}>
+            {t("agents.mcp.emptyBody")}
           </EmptyState>
         )}
         {servers.map((s) => (
@@ -126,6 +128,7 @@ function McpServerRow({
   onEdit: () => void;
   onRemove: () => void;
 }) {
+  const { t } = useTranslation();
   const test = useMcpTest();
   const running = test.state?.status === "running";
   return (
@@ -142,7 +145,9 @@ function McpServerRow({
             </span>
             <span className={scopeChip}>{s.scope}</span>
             {s.provider === "codeden" && <span className={scopeChip}>built in</span>}
-            {s.spec.enabled === false && <span className={scopeChip}>disabled</span>}
+            {s.spec.enabled === false && (
+              <span className={scopeChip}>{t("agents.common.disabled")}</span>
+            )}
           </div>
           <div className="truncate font-mono text-3xs text-muted-foreground">
             {specSummary(s.spec)}

@@ -21,6 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useTranslation } from "@/stores/locale";
 import { useSaveUsageSettings, useUsageSettings } from "./api";
 import { localToday, PROVIDER_NAMES } from "./format";
 
@@ -48,6 +49,7 @@ const emptyDraft: Draft = {
 
 /** The price table behind estimated costs: bundled list prices plus your overrides. */
 export function PricesDialog() {
+  const { t } = useTranslation();
   const settings = useUsageSettings();
   const save = useSaveUsageSettings();
   const [draft, setDraft] = useState<Draft>(emptyDraft);
@@ -145,21 +147,17 @@ export function PricesDialog() {
     <Dialog>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs">
-          <Tag className="size-3.5" /> Prices
+          <Tag className="size-3.5" /> {t("usage.prices.trigger")}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>Model prices</DialogTitle>
-          <DialogDescription>
-            USD per million tokens. Estimated costs use these when a provider reports no cost (Codex
-            always, Claude never). List prices are bundled with the date they were checked; your
-            overrides win.
-          </DialogDescription>
+          <DialogTitle>{t("usage.prices.title")}</DialogTitle>
+          <DialogDescription>{t("usage.prices.description")}</DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-3 gap-2 rounded-lg border border-border p-3 text-xs md:grid-cols-7">
           <Input
-            aria-label="Provider"
+            aria-label={t("usage.prices.provider")}
             className="h-7"
             value={draft.provider}
             onChange={(e) => setDraft({ ...draft, provider: e.target.value })}
@@ -187,21 +185,21 @@ export function PricesDialog() {
           ))}
           <div className="col-span-3 flex justify-end md:col-span-7">
             <Button size="sm" onClick={add} disabled={save.isPending || !current}>
-              Save price
+              {t("usage.prices.save")}
             </Button>
           </div>
         </div>
         <Table className="text-xs">
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead className="h-8 text-2xs">Provider</TableHead>
-              <TableHead className="h-8 text-2xs">Model</TableHead>
+              <TableHead className="h-8 text-2xs">{t("usage.prices.provider")}</TableHead>
+              <TableHead className="h-8 text-2xs">{t("usage.prices.model")}</TableHead>
               {FIELDS.map(([k, label]) => (
                 <TableHead key={k} className="h-8 text-right text-2xs">
                   {label}
                 </TableHead>
               ))}
-              <TableHead className="h-8 text-right text-2xs">Checked</TableHead>
+              <TableHead className="h-8 text-right text-2xs">{t("usage.prices.checked")}</TableHead>
               <TableHead className="h-8 w-8" />
             </TableRow>
           </TableHeader>

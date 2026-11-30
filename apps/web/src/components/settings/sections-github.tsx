@@ -4,10 +4,12 @@ import { Button } from "@/components/ui/button";
 import { useClient } from "@/lib/api";
 import { useSnapshotData } from "@/lib/queries";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import { SettingRow, SettingsSection } from "./settings-ui";
 
 /** GitHub connection (§9): the `gh` login CodeDen reads at runtime, and which projects use it. */
 export function GithubSettings() {
+  const { t } = useTranslation();
   const client = useClient();
   const projects = useSnapshotData((s) => s.projects, []);
   const { data, isFetching, refetch, error } = useQuery({
@@ -17,17 +19,23 @@ export function GithubSettings() {
   const connected = data?.connected ?? false;
   return (
     <SettingsSection
-      title="GitHub"
-      description="Issues, pull requests, checks and evidence use the token from the GitHub CLI (`gh auth token`), read at runtime and never stored."
+      title={t("github.section.title")}
+      description={t("github.section.description")}
     >
       <SettingRow
-        label="Connection"
+        label={t("github.connection.label")}
         help={
           error
             ? error.message
             : connected
-              ? `Signed in${data?.login ? ` as ${data.login}` : ""} via ${data?.source === "keychain" ? "the OS keychain" : "the GitHub CLI"}.`
-              : (data?.message ?? "Checking…")
+              ? t("github.connection.signed_in", {
+                  login: data?.login ? t("settings.github.signedInAs", { login: data.login }) : "",
+                  source:
+                    data?.source === "keychain"
+                      ? t("github.connection.source.keychain")
+                      : t("github.connection.source.cli"),
+                })
+              : (data?.message ?? t("github.connection.checking"))
         }
       >
         <div className="flex items-center gap-2" data-testid="github-connection">
@@ -42,10 +50,15 @@ export function GithubSettings() {
             ) : (
               <CircleAlert className="size-3.5" />
             )}
-            {data ? (connected ? "Connected" : "Not connected") : "…"}
+            {data
+              ? connected
+                ? t("github.connection.connected")
+                : t("github.connection.not_connected")
+              : t("common.loading")}
           </span>
           <Button size="sm" variant="outline" onClick={() => void refetch()} disabled={isFetching}>
-            <RefreshCw className={cn(isFetching && "animate-spin")} /> Re-check
+            <RefreshCw className={cn(isFetching && "animate-spin")} />{" "}
+            {t("github.connection.recheck")}
           </Button>
         </div>
       </SettingRow>
@@ -53,10 +66,16 @@ export function GithubSettings() {
         <SettingRow
           key={p.id}
           label={p.name}
-          help={p.kind === "github" ? `${p.github.owner}/${p.github.repo}` : "No GitHub remote"}
+          help={
+            p.kind === "github"
+              ? `${p.github.owner}/${p.github.repo}`
+              : t("github.projects.no_remote")
+          }
         >
           <span className="text-2xs text-muted-foreground">
-            {p.kind === "github" ? "Issue and PR flow" : "Local only"}
+            {p.kind === "github"
+              ? t("github.projects.issue_pr_flow")
+              : t("github.projects.local_only")}
           </span>
         </SettingRow>
       ))}

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useClient } from "@/lib/api";
+import { useTranslation } from "@/stores/locale";
 
 export const secretsKey = ["secrets"] as const;
 
@@ -30,6 +31,7 @@ export function SecretField({
 }) {
   const client = useClient();
   const queryClient = useQueryClient();
+  const { t } = useTranslation();
   const status = useSecrets();
   const isSet = status.data?.keys.find((k) => k.key === secret)?.set ?? false;
   const [value, setValue] = useState("");
@@ -42,20 +44,21 @@ export function SecretField({
     onSuccess: () => {
       setValue("");
       done();
-      toast.success(`${label} saved`, {
+      toast.success(t("settings.secret.saved", { label }), {
         description:
           status.data?.backend === "memory"
-            ? "No OS keychain is available, so it lasts until the server restarts."
-            : "Stored in the OS keychain.",
+            ? t("settings.secret.memoryBackend")
+            : t("settings.secret.keychainBackend"),
       });
     },
-    onError: (e) => toast.error(`${label} not saved`, { description: e.message }),
+    onError: (e) =>
+      toast.error(t("settings.secret.notSaved", { label }), { description: e.message }),
   });
   const remove = useMutation({
     mutationFn: () => client.secrets.remove(secret),
     onSuccess: () => {
       done();
-      toast.success(`${label} removed`);
+      toast.success(t("settings.secret.removed", { label }));
     },
   });
   return (
@@ -66,7 +69,7 @@ export function SecretField({
         aria-label={label}
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        placeholder={isSet ? "•••••••• stored in keychain" : "Paste key"}
+        placeholder={isSet ? t("settings.secret.placeholderSet") : t("common.pasteKey")}
         className="h-8 font-mono text-xs"
       />
       <Button
@@ -75,13 +78,13 @@ export function SecretField({
         disabled={!value.trim() || save.isPending}
         onClick={() => save.mutate()}
       >
-        <KeyRound /> Save
+        <KeyRound /> {t("common.save")}
       </Button>
       {isSet && (
         <Button
           size="icon-sm"
           variant="ghost"
-          aria-label={`Remove ${label}`}
+          aria-label={t("settings.secret.removeAria", { label })}
           onClick={() => remove.mutate()}
         >
           <Trash2 />

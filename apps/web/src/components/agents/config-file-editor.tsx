@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiRequestError, useClient } from "@/lib/api";
 import { ageShort } from "@/lib/format";
+import { useTranslation } from "@/stores/locale";
 import { PatchDialog } from "./patch-dialog";
 
 export const locatorOf = (f: AgentConfigLocator): AgentConfigLocator => ({
@@ -50,6 +51,7 @@ export function ConfigFileEditor({
   onBack?: () => void;
 }) {
   const client = useClient();
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const locator = locatorOf(file);
   const key = ["agent-config-file", locator.root, locator.projectId ?? "", locator.path];
@@ -95,7 +97,7 @@ export function ConfigFileEditor({
           description: "Reload it to see the latest version; your draft is kept until you do.",
           action: { label: "Reload", onClick: () => void content.refetch() },
         });
-      } else toast.error("Not saved", { description: errorText(e) });
+      } else toast.error(t("agents.editor.notSaved"), { description: errorText(e) });
     },
   });
 
@@ -120,8 +122,8 @@ export function ConfigFileEditor({
             size="icon-sm"
             variant="ghost"
             onClick={onBack}
-            aria-label="Back to files"
-            title="Back to files"
+            aria-label={t("agents.editor.backToFiles")}
+            title={t("agents.editor.backToFiles")}
           >
             <ArrowLeft />
           </Button>
@@ -135,13 +137,13 @@ export function ConfigFileEditor({
         </code>
         {!exists && (
           <span className="shrink-0 rounded bg-muted px-1.5 text-3xs text-muted-foreground">
-            new file
+            {t("agents.editor.newFileBadge")}
           </span>
         )}
         {dirty && (
           <span
             className="size-1.5 shrink-0 rounded-full bg-status-waiting"
-            title="Unsaved changes"
+            title={t("agents.editor.unsavedChanges")}
           />
         )}
         {/* Phones: the actions start a second row. */}
@@ -155,7 +157,7 @@ export function ConfigFileEditor({
           disabled={!dirty}
           onClick={() => setDraft(content.data?.content ?? "")}
         >
-          <RotateCcw /> Revert
+          <RotateCcw /> {t("agents.editor.revert")}
         </Button>
         {exists && (
           <Button
@@ -169,7 +171,7 @@ export function ConfigFileEditor({
           </Button>
         )}
         <Button size="xs" disabled={!dirty} onClick={() => void openReview()}>
-          <Save /> Review & save
+          <Save /> {t("agents.common.reviewAndSave")}
         </Button>
       </div>
       <div className="min-h-0 flex-1">
@@ -180,7 +182,7 @@ export function ConfigFileEditor({
             value={draft}
             onChange={setDraft}
             onSave={() => dirty && void openReview()}
-            placeholder={placeholder ?? "Write instructions every session should follow…"}
+            placeholder={placeholder ?? t("agents.editor.defaultPlaceholder")}
           />
         ) : content.error ? (
           <p className="p-5 text-xs text-status-failed">{errorText(content.error)}</p>
@@ -212,9 +214,9 @@ export function ConfigFileEditor({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("agents.common.cancel")}</AlertDialogCancel>
             <AlertDialogAction variant="destructive" onClick={() => remove.mutate()}>
-              Delete
+              {t("agents.common.delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

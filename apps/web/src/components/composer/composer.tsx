@@ -10,12 +10,13 @@ import { sendToSession } from "@/lib/send-to-session";
 import { matchesCombo, shortcut } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 import { getDraft, useComposerStore } from "@/stores/composer";
+import { useTranslation } from "@/stores/locale";
 import {
   ComposerBox,
   canSendDraft,
-  composerPlaceholders,
   draftInput,
   isSendKey,
+  useComposerPlaceholder,
 } from "./composer-box";
 import { SessionOptions } from "./session-options";
 import { SuggestionMenu, suggestionOptionId, suggestionStatus } from "./suggestion-menu";
@@ -220,6 +221,8 @@ export function SessionComposer({
   checking?: boolean;
 }) {
   const client = useClient();
+  const { t } = useTranslation();
+  const placeholder = useComposerPlaceholder(session.role);
   const providers = useSnapshotData((s) => s.runner.providers, []);
   const archived = useProjectArchived(session.projectId);
   const { setText, clear } = useComposerStore.getState();
@@ -232,11 +235,11 @@ export function SessionComposer({
     onMutate: () => clear(session.id),
     onSuccess: (_d, { sendMode }) => {
       // Queued messages show in the tray above the composer.
-      if (sendMode === "steer") toast("Sent to the running turn");
+      if (sendMode === "steer") toast(t("shell.composer.sentToTurn"));
     },
     onError: (e, { input }) => {
       setText(session.id, input.text);
-      toast.error("Message not sent", { description: e.message });
+      toast.error(t("shell.composer.messageNotSent"), { description: e.message });
     },
   });
   const stop = useMutation({ mutationFn: () => client.interrupt(session.id) });
@@ -250,10 +253,7 @@ export function SessionComposer({
           className="flex items-center gap-2 rounded-2xl border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground"
         >
           <Archive className="size-4 shrink-0" />
-          <span>
-            This project is archived, so its sessions are read-only. Add its folder again to restore
-            it.
-          </span>
+          <span>{t("shell.composer.archivedNotice")}</span>
         </div>
       </div>
     );
@@ -263,11 +263,7 @@ export function SessionComposer({
     <Composer
       draftKey={session.id}
       source={{ kind: "session", sessionId: session.id }}
-      placeholder={
-        running
-          ? "Queue a follow-up, or steer the running turn…"
-          : composerPlaceholders[session.role]
-      }
+      placeholder={running ? t("shell.composer.queuePlaceholder") : placeholder}
       options={<SessionOptions session={session} running={running} />}
       running={running}
       stoppable={checking}

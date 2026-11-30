@@ -4,6 +4,7 @@ import { useId } from "react";
 import { supportsReadOnly } from "@/components/thread/autonomy";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { useTranslation } from "@/stores/locale";
 import {
   ActionKindPicker,
   AgentPicker,
@@ -33,18 +34,19 @@ function AgentSection({
   disabled?: boolean;
   defaultAutonomy: AutonomyLevel;
 }) {
+  const { t } = useTranslation();
   const { provider } = useSessionProvider(action);
   return (
     <>
       <EditorSection
-        title="Agent"
-        description="The provider, model and reasoning effort it runs on."
+        title={t("automations.form.section.agent")}
+        description={t("automations.form.section.agentHelp")}
       >
         <AgentPicker action={action} onChange={onChange} disabled={disabled} />
       </EditorSection>
       <EditorSection
-        title="Permissions"
-        description="What the agent may do on its own while nobody is watching."
+        title={t("automations.form.section.permissions")}
+        description={t("automations.form.section.permissionsHelp")}
       >
         <PermissionsField
           value={action.autonomy ?? defaultAutonomy}
@@ -81,47 +83,48 @@ export function AutomationForm({
   defaultWorkKey: string;
 }) {
   const id = useId();
+  const { t } = useTranslation();
   const set = (patch: Partial<AutomationDraft>) => onChange({ ...draft, ...patch });
   const action = draft.action;
   return (
     <div className="min-w-0 space-y-5" data-testid="automation-editor">
-      <EditorSection title="Basics">
-        <Field label="Name" htmlFor={`${id}-name`}>
+      <EditorSection title={t("automations.form.basics")}>
+        <Field label={t("automations.form.name")} htmlFor={`${id}-name`}>
           <Input
             id={`${id}-name`}
             value={draft.name}
             disabled={disabled}
-            placeholder="Weekly dependency check"
+            placeholder={t("automations.form.namePlaceholder")}
             onChange={(e) => set({ name: e.target.value })}
             className="text-[13px]"
           />
         </Field>
-        <Field label="Description" htmlFor={`${id}-desc`}>
+        <Field label={t("automations.form.description")} htmlFor={`${id}-desc`}>
           <Textarea
             id={`${id}-desc`}
             value={draft.description ?? ""}
             disabled={disabled}
             rows={2}
-            placeholder="One line for the list (optional)"
+            placeholder={t("automations.form.descriptionHelp")}
             onChange={(e) => set({ description: e.target.value || null })}
             className="min-h-0 text-[13px]"
           />
         </Field>
-        <Field label="Runs in">
+        <Field label={t("automations.form.target")}>
           <Segmented
-            label="Runs in"
+            label={t("automations.form.target")}
             value={draft.target}
             disabled={disabled}
             onChange={(target) => set({ target })}
             options={[
-              { id: "project", label: "This project", icon: <FolderGit2 /> },
-              { id: "all_projects", label: "All projects", icon: <Globe /> },
+              { id: "project", label: t("automations.form.target.project"), icon: <FolderGit2 /> },
+              { id: "all_projects", label: t("automations.form.target.all"), icon: <Globe /> },
             ]}
           />
         </Field>
       </EditorSection>
 
-      <EditorSection title="When it runs">
+      <EditorSection title={t("automations.form.when")}>
         <TriggerEditor
           trigger={draft.trigger}
           onChange={(trigger) => set({ trigger })}
@@ -131,7 +134,7 @@ export function AutomationForm({
         />
       </EditorSection>
 
-      <EditorSection title="What it does">
+      <EditorSection title={t("automations.form.what")}>
         <ActionKindPicker
           action={action}
           onChange={(a) => set({ action: a })}
@@ -149,10 +152,10 @@ export function AutomationForm({
         <PromptField
           label={
             action.type === "start_session"
-              ? "Prompt for the agent"
+              ? t("automations.form.prompt.agent")
               : action.type === "message_pm"
-                ? "Message to the PM"
-                : "Extra guidance for the PM (optional)"
+                ? t("automations.form.prompt.pm")
+                : t("automations.form.prompt.extra")
           }
           value={actionText(action)}
           onChange={(text) => set({ action: withActionText(action, text) })}
@@ -161,8 +164,8 @@ export function AutomationForm({
           docKey={`${docKey}:${action.type}`}
           placeholder={
             action.type === "start_session"
-              ? "What should the agent do? Say what done looks like, and what to do when there is nothing to do."
-              : "Markdown"
+              ? t("automations.form.prompt.placeholder")
+              : t("automations.form.markdown")
           }
         />
       </EditorSection>
@@ -179,19 +182,19 @@ export function AutomationForm({
       <details className="group rounded-xl border border-border bg-card" data-testid="advanced">
         <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-[13px] font-medium [&::-webkit-details-marker]:hidden">
           <ChevronRight className="size-3.5 text-muted-foreground transition-transform group-open:rotate-90" />
-          Advanced options
+          {t("automations.form.advanced")}
           <span className="text-3xs font-normal text-muted-foreground">
-            Session title, work key, overlap, limits, quiet hours, missed runs
+            {t("automations.form.advancedHelp")}
           </span>
         </summary>
         <div className="space-y-4 border-t border-border p-4">
           <div className="grid gap-4 sm:grid-cols-2">
             {action.type === "start_session" && (
-              <Field label="Session title" htmlFor={`${id}-title`}>
+              <Field label={t("automations.form.sessionTitle")} htmlFor={`${id}-title`}>
                 <Input
                   id={`${id}-title`}
                   value={action.title ?? ""}
-                  placeholder="Defaults to the automation name"
+                  placeholder={t("automations.form.sessionTitleHelp")}
                   disabled={disabled}
                   onChange={(e) =>
                     set({ action: { ...action, title: e.target.value || undefined } })
@@ -201,9 +204,9 @@ export function AutomationForm({
               </Field>
             )}
             <Field
-              label="Work key"
+              label={t("automations.form.workKey")}
               htmlFor={`${id}-key`}
-              help="Runs with the same key count as the same work, so they never overlap."
+              help={t("automationsMore.form.workKeyHelp")}
             >
               <Input
                 id={`${id}-key`}

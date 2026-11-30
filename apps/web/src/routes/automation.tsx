@@ -25,6 +25,7 @@ import { useClient } from "@/lib/api";
 import { automationKeys, useAutomation } from "@/lib/automations";
 import { localTimezone } from "@/lib/cron";
 import { useProject, useSnapshotData } from "@/lib/queries";
+import { useTranslation } from "@/stores/locale";
 import { PageHeader } from "./page-header";
 
 /**
@@ -42,6 +43,7 @@ export function AutomationPage({
   const client = useClient();
   const queryClient = useQueryClient();
   const project = useProject(projectId);
+  const { t, locale } = useTranslation();
   const defaultAutonomy = useSnapshotData<AutonomyLevel>(
     (s) => s.settings.autonomy.default,
     "auto",
@@ -59,10 +61,11 @@ export function AutomationPage({
     mutationFn: (d: AutomationDraft) =>
       client.automations.update(automationId, toUpdateRequest(d, projectId)),
     onSuccess: () => {
-      toast.success("Automation saved");
+      toast.success(t("automations.detail.toast.saved"));
       void queryClient.invalidateQueries({ queryKey: automationKeys.all });
     },
-    onError: (e) => toast.error("Couldn't save", { description: e.message }),
+    onError: (e) =>
+      toast.error(t("automations.detail.toast.saveFailed"), { description: e.message }),
   });
 
   if (error) {
@@ -95,7 +98,7 @@ export function AutomationPage({
             <OriginBadges item={item} />
           </span>
         }
-        meta={`${describeTrigger(a.trigger)} · ${ACTION_LABEL[a.action.type]}`}
+        meta={`${describeTrigger(a.trigger, locale)} · ${ACTION_LABEL(locale)[a.action.type]}`}
         actions={
           <>
             <DetailActions item={item} projectId={projectId} />
@@ -108,7 +111,7 @@ export function AutomationPage({
                     variant="ghost"
                     onClick={() => setDraft(draftFromAutomation(a))}
                   >
-                    Revert
+                    {t("automations.detail.revert")}
                   </Button>
                 )}
                 <Button
@@ -117,7 +120,8 @@ export function AutomationPage({
                   title={problems.join(" ")}
                   onClick={() => save.mutate(draft)}
                 >
-                  <Save /> {save.isPending ? "Saving…" : "Save"}
+                  <Save />{" "}
+                  {save.isPending ? t("automations.detail.saving") : t("automations.detail.save")}
                 </Button>
               </>
             )}
@@ -129,16 +133,14 @@ export function AutomationPage({
           <div className="min-w-0 space-y-3">
             {readOnly && (
               <p className="rounded-lg border border-border bg-surface px-3 py-2 text-2xs text-muted-foreground">
-                This automation comes from{" "}
-                <code className="font-mono">{item.path ?? "a built-in template"}</code>. Edit the
-                file, or use <span className="font-medium text-foreground">Duplicate to edit</span>{" "}
-                for a copy you can change here.
+                {t("automations.detail.readOnlyNote", {
+                  path: item.path ?? t("automationsMore.detail.fallbackPath"),
+                })}
               </p>
             )}
             {a.createdBy === "pm" && (
               <p className="rounded-lg border border-primary/20 bg-primary/[0.04] px-3 py-2 text-2xs text-muted-foreground">
-                Created by the PM. It stays off until you switch it on; check the prompt and
-                permissions first.
+                {t("automations.detail.pmNote")}
               </p>
             )}
             <AutomationForm
@@ -161,7 +163,7 @@ export function AutomationPage({
               />
             )}
             <div>
-              <SectionLabel className="mb-2">Recent runs</SectionLabel>
+              <SectionLabel className="mb-2">{t("automations.detail.recentRuns")}</SectionLabel>
               <RunsTable projectId={projectId} automationId={a.id} limit={20} />
             </div>
           </aside>

@@ -23,6 +23,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useClient } from "@/lib/api";
 import { factoryKeys } from "@/lib/factory";
+import { useTranslation } from "@/stores/locale";
 
 /**
  * A person's spot-check of a merge (§10.1): read the change in the PR view, then **Looks good** or
@@ -148,6 +149,7 @@ export function SpotCheckDecision({
   onDecided?: () => void;
 }) {
   const { decide } = useSpotCheck(projectId, itemId);
+  const { t } = useTranslation();
   const [asking, setAsking] = useState(false);
   const [note, setNote] = useState("");
   const [fileIssue, setFileIssue] = useState(true);
@@ -161,7 +163,7 @@ export function SpotCheckDecision({
         onClick={() => decide.mutate({ verdict: "looks_good" }, { onSuccess: onDecided })}
         disabled={decide.isPending}
       >
-        <Check /> Looks good
+        <Check /> {t("factory.spotCheck.looksGood")}
       </Button>
       <Button
         size={size}
@@ -169,12 +171,12 @@ export function SpotCheckDecision({
         onClick={() => setAsking(true)}
         disabled={decide.isPending}
       >
-        <TriangleAlert /> Found a problem
+        <TriangleAlert /> {t("factory.spotCheck.foundProblem")}
       </Button>
       <Dialog open={asking} onOpenChange={setAsking}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Found a problem</DialogTitle>
+            <DialogTitle>{t("factory.spotCheck.foundProblem")}</DialogTitle>
             <DialogDescription>
               What's wrong with "{title}"? It's recorded on the item and counts against its builder
               and reviewer in the scorecard.
@@ -197,7 +199,7 @@ export function SpotCheckDecision({
               className="mt-0.5"
             />
             <span>
-              File a follow-up issue with this note
+              {t("factory.spotCheck.fileIssue")}
               <span className="block text-3xs text-muted-foreground">
                 Labelled for the factory, which takes it on as new work.
               </span>
@@ -205,7 +207,7 @@ export function SpotCheckDecision({
           </label>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setAsking(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               onClick={() =>
@@ -222,7 +224,9 @@ export function SpotCheckDecision({
               }
               disabled={decide.isPending || !text}
             >
-              {decide.isPending ? "Recording…" : "Record problem"}
+              {decide.isPending
+                ? t("factory.spotCheck.recording")
+                : t("factory.spotCheck.recordProblem")}
             </Button>
           </DialogFooter>
         </DialogContent>

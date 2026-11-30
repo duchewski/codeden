@@ -2,6 +2,7 @@ import type { UsageReport } from "@codeden/contracts";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import { isApiEquivalent, money, percent, tokens, totalTokens, trend } from "./format";
 
 function Tile({
@@ -41,66 +42,74 @@ function Tile({
 
 /** Headline numbers for the range: spend, tokens, cache hit rate and averages. */
 export function UsageTotals({ report }: { report: UsageReport }) {
-  const t = report.totals;
+  const { t } = useTranslation();
+  const totals = report.totals;
   const p = report.previousTotals;
-  const estimated = t.estimatedCostUsd > 0;
+  const estimated = totals.estimatedCostUsd > 0;
   const apiEquivalent = isApiEquivalent(report.billing);
-  const perDay = t.costUsd / Math.max(1, report.days.length);
+  const perDay = totals.costUsd / Math.max(1, report.days.length);
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
       <Tile
         testId="usage-total"
         label={
           <>
-            {apiEquivalent ? "API-equivalent cost" : "Spend"}
+            {apiEquivalent ? t("usage.totals.apiEquivalentCost") : t("usage.totals.spend")}
             {apiEquivalent && (
               <span
                 className="rounded border border-border px-1 text-3xs"
                 title="You use a subscription login: this is what the same work would cost on API credits, not your bill."
               >
-                subscription
+                {t("usage.totals.subscriptionBadge")}
               </span>
             )}
           </>
         }
-        value={money(t.costUsd, estimated)}
-        delta={trend(t.costUsd, p.costUsd)}
+        value={money(totals.costUsd, estimated)}
+        delta={trend(totals.costUsd, p.costUsd)}
         sub={
           estimated
-            ? `${money(perDay)}/day · ${money(t.estimatedCostUsd)} estimated`
-            : `${money(perDay)} a day on average`
+            ? `${money(perDay)}/dia · ${money(totals.estimatedCostUsd)} estimado`
+            : t("usage.totals.perDayAverage", { amount: money(perDay) })
         }
       />
       <Tile
         testId="usage-tokens"
-        label="Tokens"
-        value={tokens(totalTokens(t))}
-        delta={trend(totalTokens(t), totalTokens(p))}
-        sub={`${tokens(t.inputTokens)} in · ${tokens(t.outputTokens)} out · ${tokens(t.cacheReadTokens)} cached`}
+        label={t("usage.totals.tokens")}
+        value={tokens(totalTokens(totals))}
+        delta={trend(totalTokens(totals), totalTokens(p))}
+        sub={t("usage.totals.tokensSub", {
+          inbound: tokens(totals.inputTokens),
+          outbound: tokens(totals.outputTokens),
+          cached: tokens(totals.cacheReadTokens),
+        })}
       />
       <Tile
-        label="Cache hit rate"
-        value={percent(t.cacheHitRate)}
-        sub={`${tokens(t.cacheWriteTokens)} written to cache`}
+        label={t("usage.totals.cacheHitRate")}
+        value={percent(totals.cacheHitRate)}
+        sub={t("usage.totals.cacheWrites", { count: tokens(totals.cacheWriteTokens) })}
       />
       <Tile
-        label="Per session"
+        label={t("usage.totals.perSession")}
         value={
           report.averages.perSessionUsd === null
             ? "—"
             : money(report.averages.perSessionUsd, estimated)
         }
-        sub={`${t.sessions.toLocaleString("en-US")} sessions · ${t.turns.toLocaleString("en-US")} turns`}
+        sub={t("usage.totals.sessionSub", {
+          sessions: totals.sessions.toLocaleString("en-US"),
+          turns: totals.turns.toLocaleString("en-US"),
+        })}
       />
       <Tile
-        label="Per merged PR"
+        label={t("usage.totals.perMergedPr")}
         value={
           report.averages.perMergedPrUsd === null ? "—" : money(report.averages.perMergedPrUsd)
         }
         sub={
           report.averages.mergedPrs > 0
             ? `${report.averages.mergedPrs} merged PRs`
-            : "No merged PRs in range"
+            : t("usage.totals.noMergedPrs")
         }
       />
     </div>
@@ -109,11 +118,11 @@ export function UsageTotals({ report }: { report: UsageReport }) {
 
 /** A short note under the totals when some turns could not be priced. */
 export function UnpricedNote({ report, className }: { report: UsageReport; className?: string }) {
+  const { t } = useTranslation();
   if (report.totals.unpricedTurns === 0) return null;
   return (
     <p className={cn("text-2xs text-muted-foreground", className)}>
-      {report.totals.unpricedTurns} turns ran on models with no price and no reported cost; their
-      tokens are counted but cost $0. Add a price under Prices.
+      {t("usage.totals.unpricedNote", { count: report.totals.unpricedTurns })}
     </p>
   );
 }

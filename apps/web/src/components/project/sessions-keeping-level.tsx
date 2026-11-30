@@ -23,6 +23,7 @@ import {
   sessionsKeepingLevel,
 } from "@/lib/project-permissions";
 import { snapshotKey, useSnapshotData } from "@/lib/queries";
+import { useTranslation } from "@/stores/locale";
 
 /** How many sessions on another permission level are named before "and N more". */
 const SHOWN = 3;
@@ -193,6 +194,7 @@ function ConfirmRaise({
   onCancel: () => void;
   onConfirm: (changes: LevelChange[]) => void;
 }) {
+  const { t } = useTranslation();
   const raised = changes?.filter((c) => c.raises) ?? [];
   const lowered = (changes?.length ?? 0) - raised.length;
   const to = changes?.[0] ? AUTONOMY[changes[0].to].label : "";
@@ -223,7 +225,7 @@ function ConfirmRaise({
           ))}
         </ul>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
           <AlertDialogAction onClick={() => changes && onConfirm(changes)}>
             Apply to {sessions(changes?.length ?? 0)}
           </AlertDialogAction>

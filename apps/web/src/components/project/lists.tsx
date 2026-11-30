@@ -6,10 +6,9 @@ import { StatusDot } from "@/components/common/status-dot";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useArchivedSessions } from "@/lib/archived-sessions";
-import { ageShort, statusLabel } from "@/lib/format";
+import { ageShort } from "@/lib/format";
 import { useSessionActions } from "@/lib/session-actions";
-
-const startedBy = { user: "You", orchestrator: "Orchestrator", pm: "PM", automation: "Automation" };
+import { useTranslation } from "@/stores/locale";
 
 /** Unarchive from the list; sits above the row's stretched link. */
 function UnarchiveButton({ session }: { session: Session }) {
@@ -35,19 +34,21 @@ const emptyBox =
  * archived first, paged from the server (the snapshot carries only the recent ones).
  */
 export function ArchivedSessionsList({ projectId }: { projectId: string }) {
+  const { t } = useTranslation();
   const { data, error, isPending, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useArchivedSessions(projectId);
   const sessions = data?.pages.flatMap((p) => p.sessions) ?? [];
   if (isPending) return <Skeleton className="h-24 rounded-xl" />;
   if (error && sessions.length === 0) {
-    return <p className={emptyBox}>Couldn't load the archived sessions: {error.message}</p>;
-  }
-  if (sessions.length === 0) {
     return (
       <p className={emptyBox}>
-        No archived sessions. Archive one from its menu to tidy the sidebar.
+        {t("project.list.loadError")}
+        {error.message}
       </p>
     );
+  }
+  if (sessions.length === 0) {
+    return <p className={emptyBox}>{t("project.list.archivedEmpty")}</p>;
   }
   return (
     <>
@@ -61,7 +62,7 @@ export function ArchivedSessionsList({ projectId }: { projectId: string }) {
             disabled={isFetchingNextPage}
           >
             {isFetchingNextPage && <Loader2 className="animate-spin" />}
-            Load more
+            {t("project.list.loadMore")}
           </Button>
         </div>
       )}
@@ -71,6 +72,13 @@ export function ArchivedSessionsList({ projectId }: { projectId: string }) {
 
 /** A project's agent sessions; archived ones get an Unarchive action. */
 export function SessionsList({ sessions }: { sessions: Session[] }) {
+  const { t } = useTranslation();
+  const startedBy = {
+    user: t("project.list.startedBy.you"),
+    orchestrator: t("project.list.startedBy.orchestrator"),
+    pm: t("project.list.startedBy.pm"),
+    automation: t("project.list.startedBy.automation"),
+  };
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card">
       {sessions.map((s) => (
@@ -98,13 +106,15 @@ export function SessionsList({ sessions }: { sessions: Session[] }) {
               {s.branch && ` · ${s.branch}`}
             </span>
           </span>
-          <span className="text-2xs text-muted-foreground">{statusLabel[s.status]}</span>
+          <span className="text-2xs text-muted-foreground">{t(`status.${s.status}`)}</span>
           <span className="flex items-center gap-1.5 text-2xs text-muted-foreground">
             <ProviderMark provider={s.provider} /> {startedBy[s.startedBy.kind]}
           </span>
           {s.archivedAt && s.role !== "agent" ? (
             // An earlier PM conversation stays archived: a newer one holds the role (§8.1).
-            <span className="text-right text-2xs text-muted-foreground">Read-only</span>
+            <span className="text-right text-2xs text-muted-foreground">
+              {t("project.list.readOnly")}
+            </span>
           ) : s.archivedAt ? (
             <UnarchiveButton session={s} />
           ) : (

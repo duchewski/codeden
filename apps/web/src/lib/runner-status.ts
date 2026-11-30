@@ -1,4 +1,5 @@
 import type { RunnerConnectionStatus } from "@codeden/contracts";
+import { t, useLocaleStore } from "@/stores/locale";
 
 export type RunnerStatusTone = "done" | "waiting" | "failed";
 
@@ -11,24 +12,39 @@ export function runnerStatusText(
   socket: string,
   runner: RunnerConnectionStatus | null,
 ): { tone: RunnerStatusTone; label: string; detail: string } {
-  if (socket !== "open") return { tone: "failed", label: "Connecting…", detail: "Connecting…" };
-  if (!runner) return { tone: "waiting", label: "Runner unknown", detail: "Runner unknown" };
+  const locale = useLocaleStore.getState().locale;
+  if (socket !== "open")
+    return {
+      tone: "failed",
+      label: t("shell.status.connecting", locale),
+      detail: t("shell.status.connecting", locale),
+    };
+  if (!runner)
+    return {
+      tone: "waiting",
+      label: t("shell.status.runnerUnknown", locale),
+      detail: t("shell.status.runnerUnknown", locale),
+    };
   const providers = runner.providers.map((p) => p.displayName).join(", ");
   const note = runner.lastError ? `\n${runner.lastError}` : "";
   switch (runner.state) {
     case "connected":
-      return { tone: "done", label: "Ready", detail: `Runner connected · ${providers}${note}` };
+      return {
+        tone: "done",
+        label: t("shell.status.ready", locale),
+        detail: t("shell.status.readyDetail", locale, { providers, note }),
+      };
     case "starting":
       return {
         tone: "waiting",
-        label: "Starting the runner…",
-        detail: `Starting the runner…${note}`,
+        label: t("shell.status.startingRunner", locale),
+        detail: t("shell.status.startingRunnerDetail", locale, { note }),
       };
     default:
       return {
         tone: runner.lastError ? "failed" : "waiting",
-        label: `Runner ${runner.state}`,
-        detail: `Runner ${runner.state}${note}`,
+        label: t("shell.status.runnerState", locale, { state: runner.state }),
+        detail: t("shell.status.runnerStateDetail", locale, { state: runner.state, note }),
       };
   }
 }

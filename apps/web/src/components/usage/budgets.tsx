@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/select";
 import { useSnapshot } from "@/lib/queries";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import { useBudgets, useSaveUsageSettings, useUsageSettings } from "./api";
 import { money } from "./format";
 
@@ -36,13 +37,15 @@ function BudgetRow({
   scope: string;
   onDelete: () => void;
 }) {
+  const { t } = useTranslation();
   const { budget, spentUsd, percent, state } = status;
   return (
     <div className="space-y-1.5 py-3" data-testid="budget-row">
       <div className="flex items-center gap-2 text-xs">
         <span className="font-medium">{scope}</span>
         <span className="text-muted-foreground">
-          · {budget.period === "daily" ? "per day" : "per month"} · alert at {budget.warnAtPercent}%
+          · {budget.period === "daily" ? t("usage.budgets.perDay") : t("usage.budgets.perMonth")} ·
+          alert at {budget.warnAtPercent}%
         </span>
         <span
           className={cn(
@@ -76,6 +79,7 @@ function BudgetRow({
 
 /** Daily and monthly spend alerts, globally or per project, raised as inbox items. */
 export function BudgetsPanel() {
+  const { t } = useTranslation();
   const budgets = useBudgets();
   const settings = useUsageSettings();
   const save = useSaveUsageSettings();
@@ -90,7 +94,7 @@ export function BudgetsPanel() {
   const current: UsageSettings | undefined = settings.data?.settings;
   const projectName = (id: string | null) =>
     !id
-      ? "All projects"
+      ? t("usage.budgets.allProjects")
       : !projects
         ? "…"
         : (projects.find((p) => p.id === id)?.name ?? "Deleted project");
@@ -124,7 +128,7 @@ export function BudgetsPanel() {
     <div className="rounded-xl border border-border bg-card px-4 py-3">
       <div className="flex items-center gap-2">
         <BellRing className="size-4 text-muted-foreground" />
-        <h3 className="text-sm font-medium">Budgets and alerts</h3>
+        <h3 className="text-sm font-medium">{t("usage.budgets.title")}</h3>
         {!adding && (
           <Button
             variant="outline"
@@ -133,16 +137,13 @@ export function BudgetsPanel() {
             onClick={() => setAdding(true)}
             disabled={!current}
           >
-            <Plus /> Add budget
+            <Plus /> {t("usage.budgets.add")}
           </Button>
         )}
       </div>
-      <p className="mt-1 text-2xs text-muted-foreground">
-        Crossing the alert level or the limit puts an item in your inbox and sends a notification.
-        Factory limits enforce the same figures.
-      </p>
+      <p className="mt-1 text-2xs text-muted-foreground">{t("usage.budgets.help")}</p>
       {budgets.data && list.length === 0 && !adding && (
-        <p className="py-4 text-xs text-muted-foreground">No budgets yet.</p>
+        <p className="py-4 text-xs text-muted-foreground">{t("usage.budgets.empty")}</p>
       )}
       <div className="divide-y divide-border">
         {list.map((s) => (
@@ -167,7 +168,7 @@ export function BudgetsPanel() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All projects</SelectItem>
+              <SelectItem value="all">{t("usage.budgets.allProjects")}</SelectItem>
               {projects?.map((p) => (
                 <SelectItem key={p.id} value={p.id}>
                   {p.name}
@@ -180,8 +181,8 @@ export function BudgetsPanel() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="daily">Per day</SelectItem>
-              <SelectItem value="monthly">Per month</SelectItem>
+              <SelectItem value="daily">{t("usage.budgets.perDay")}</SelectItem>
+              <SelectItem value="monthly">{t("usage.budgets.perMonth")}</SelectItem>
             </SelectContent>
           </Select>
           <NumberField
@@ -204,10 +205,10 @@ export function BudgetsPanel() {
           />
           <div className="col-span-2 flex justify-end gap-1 md:col-span-1">
             <Button size="sm" variant="ghost" onClick={() => setAdding(false)}>
-              Cancel
+              {t("usage.budgets.cancel")}
             </Button>
             <Button size="sm" onClick={add} disabled={save.isPending}>
-              Save
+              {t("usage.budgets.save")}
             </Button>
           </div>
         </div>

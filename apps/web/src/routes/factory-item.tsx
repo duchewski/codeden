@@ -38,6 +38,7 @@ import { ago } from "@/lib/format";
 import { platform } from "@/lib/platform";
 import { useProject } from "@/lib/queries";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import { PageHeader } from "./page-header";
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
@@ -123,6 +124,7 @@ function Verdict({ review, item }: { review: ReviewVerdict; item: FactoryItem })
  * it cost.
  */
 export function FactoryItemPage({ projectId, itemId }: { projectId: string; itemId: string }) {
+  const { t } = useTranslation();
   const project = useProject(projectId);
   const { data, error } = useFactoryItem(projectId, itemId);
   if (error) return <div className="p-8 text-sm text-muted-foreground">{error.message}</div>;
@@ -179,7 +181,7 @@ export function FactoryItemPage({ projectId, itemId }: { projectId: string; item
               </div>
             )}
             <section>
-              <SectionLabel className="mb-2">The issue</SectionLabel>
+              <SectionLabel className="mb-2">{t("factory.item.section.issue")}</SectionLabel>
               <p className="text-[13px] leading-relaxed whitespace-pre-wrap">
                 {item.summary || item.title}
               </p>
@@ -187,7 +189,7 @@ export function FactoryItemPage({ projectId, itemId }: { projectId: string; item
             <InvestigationCard item={item} />
             {item.acceptanceCriteria.length > 0 && (
               <section>
-                <SectionLabel className="mb-2">Acceptance criteria</SectionLabel>
+                <SectionLabel className="mb-2">{t("factory.item.section.acceptance")}</SectionLabel>
                 <ul className="space-y-1.5">
                   {item.acceptanceCriteria.map((c) => {
                     const r = met.get(c);
@@ -244,7 +246,7 @@ export function FactoryItemPage({ projectId, itemId }: { projectId: string; item
             )}
             {item.review && (
               <section>
-                <SectionLabel className="mb-2">Independent review</SectionLabel>
+                <SectionLabel className="mb-2">{t("factory.item.section.review")}</SectionLabel>
                 <Verdict review={item.review} item={item} />
               </section>
             )}
@@ -253,25 +255,27 @@ export function FactoryItemPage({ projectId, itemId }: { projectId: string; item
           </div>
           <aside className="space-y-3 rounded-xl border border-border bg-card p-4 self-start">
             <ItemActions item={item} projectId={projectId} />
-            <Fact label="Source">
+            <Fact label={t("factory.item.fact.source")}>
               {SOURCE_LABEL[item.source]}
               {item.area && ` · ${item.area.replace("_", " ")}`}
             </Fact>
-            <Fact label="Pipeline">
-              {item.type ? TYPE_LABEL[item.type] : "Not classified yet"}
+            <Fact label={t("factory.item.fact.pipeline")}>
+              {item.type ? TYPE_LABEL[item.type] : t("factory.item.fact.notClassified")}
               {item.classification && (
                 <span className="text-muted-foreground"> · by {item.classification.by}</span>
               )}
             </Fact>
-            <Fact label="Author">
+            <Fact label={t("factory.item.fact.author")}>
               {item.author ? `@${item.author}` : "—"}
               <span className="text-muted-foreground"> · {item.trust}</span>
             </Fact>
-            {item.score !== null && <Fact label="Priority">{item.score.toFixed(2)}</Fact>}
-            <Fact label="Work key">
+            {item.score !== null && (
+              <Fact label={t("factory.item.fact.priority")}>{item.score.toFixed(2)}</Fact>
+            )}
+            <Fact label={t("factory.item.fact.workKey")}>
               <code className="font-mono text-2xs">{item.workKey}</code>
             </Fact>
-            <Fact label="Issue">
+            <Fact label={t("factory.item.fact.issue")}>
               {item.issue ? (
                 <button
                   type="button"
@@ -284,7 +288,7 @@ export function FactoryItemPage({ projectId, itemId }: { projectId: string; item
                 "—"
               )}
             </Fact>
-            <Fact label="Pull request">
+            <Fact label={t("factory.item.fact.pullRequest")}>
               {item.pr ? (
                 <button
                   type="button"
@@ -297,25 +301,25 @@ export function FactoryItemPage({ projectId, itemId }: { projectId: string; item
                 "—"
               )}
             </Fact>
-            <Fact label="Builder">
+            <Fact label={t("factory.item.fact.builder")}>
               <SessionLink id={item.builderSessionId} label={item.builderProvider ?? "session"} />
             </Fact>
-            <Fact label="Reviewer">
+            <Fact label={t("factory.item.fact.reviewer")}>
               <SessionLink id={item.reviewerSessionId} label={item.reviewerProvider ?? "session"} />
             </Fact>
             <EarlierSessions item={item} />
-            <Fact label="Revise rounds">{item.attempts}</Fact>
-            <Fact label="Cost">
+            <Fact label={t("factory.item.fact.reviseRounds")}>{item.attempts}</Fact>
+            <Fact label={t("factory.item.fact.cost")}>
               <CostValue cost={cost} />
             </Fact>
-            {cap && <Fact label="Spend cap">{cap}</Fact>}
+            {cap && <Fact label={t("factory.item.fact.spendCap")}>{cap}</Fact>}
             {item.mergeSha && (
-              <Fact label="Merge commit">
+              <Fact label={t("factory.item.fact.mergeCommit")}>
                 <code className="font-mono text-2xs">{item.mergeSha.slice(0, 10)}</code>
               </Fact>
             )}
             {item.revertOf && (
-              <Fact label="Reverts">
+              <Fact label={t("factory.item.fact.reverts")}>
                 <Link
                   to="/projects/$projectId/factory/$itemId"
                   params={{ projectId, itemId: item.revertOf }}
@@ -326,9 +330,11 @@ export function FactoryItemPage({ projectId, itemId }: { projectId: string; item
               </Fact>
             )}
             <div className="space-y-1 border-t border-border pt-3 text-3xs text-muted-foreground">
-              <p>Found {ago(item.createdAt)}</p>
-              {item.mergedAt && <p>Merged {ago(item.mergedAt)}</p>}
-              {item.finishedAt && <p>Finished {ago(item.finishedAt)}</p>}
+              <p>{t("factory.item.found", { time: ago(item.createdAt) })}</p>
+              {item.mergedAt && <p>{t("factory.item.merged", { time: ago(item.mergedAt) })}</p>}
+              {item.finishedAt && (
+                <p>{t("factory.item.finished", { time: ago(item.finishedAt) })}</p>
+              )}
             </div>
           </aside>
         </div>

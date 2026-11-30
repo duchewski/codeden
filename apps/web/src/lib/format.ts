@@ -115,19 +115,6 @@ export const statusTone: Record<SessionStatus, Tone> = {
   stopped: "idle",
 };
 
-export const statusLabel: Record<SessionStatus, string> = {
-  created: "Created",
-  queued: "Queued",
-  starting: "Starting",
-  running: "Working",
-  waiting: "Needs you",
-  idle: "Idle",
-  interrupted: "Interrupted",
-  completed: "Done",
-  failed: "Failed",
-  stopped: "Stopped",
-};
-
 /** Sessions that count as live work for Now / Next. */
 export function isActive(status: SessionStatus): boolean {
   return (

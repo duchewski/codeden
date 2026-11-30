@@ -19,6 +19,7 @@ import { automationKeys, stateIn, switchValue } from "@/lib/automations";
 import { formatAt } from "@/lib/cron";
 import { until } from "@/lib/format";
 import { useSnapshotData } from "@/lib/queries";
+import { useTranslation } from "@/stores/locale";
 import { SOURCE_LABEL } from "./meta";
 import type { useAutomationActions } from "./use-automation-actions";
 
@@ -47,34 +48,38 @@ export function ScheduleCard({
   const client = useClient();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { t, locale } = useTranslation();
   const globalOn = useSnapshotData((s) => s.settings.automations.enabled, false);
   const a = item.automation;
   const state = stateIn(item, projectId);
   const on = switchValue(item, projectId);
   const scheduled = a.trigger.type === "cron";
   const why = !on
-    ? "Switched off"
+    ? t("automationsMore.scheduleCard.whyOff")
     : !globalOn
-      ? "Automations are off globally"
+      ? t("automationsMore.scheduleCard.whyGlobalOff")
       : state && !state.enabled
-        ? "Off for this project"
+        ? t("automationsMore.scheduleCard.whyProjectOff")
         : state?.paused
-          ? "Paused in this project"
-          : "On";
+          ? t("automationsMore.scheduleCard.whyPaused")
+          : t("automationsMore.scheduleCard.whyOn");
   const reload = useMutation({
     mutationFn: () => client.automations.reload(),
     onSuccess: () => {
-      toast.success("Re-read automation files");
+      toast.success(t("automationsMore.scheduleCard.toast.reloaded"));
       void queryClient.invalidateQueries({ queryKey: automationKeys.all });
     },
   });
   const remove = useMutation({
     mutationFn: () => client.automations.remove(a.id),
     onSuccess: () => {
-      toast.success(`${a.name} deleted`);
+      toast.success(t("automationsMore.scheduleCard.toast.deleted", { name: a.name }));
       void navigate({ to: "/projects/$projectId/automations", params: { projectId } });
     },
-    onError: (e) => toast.error("Couldn't delete", { description: e.message }),
+    onError: (e) =>
+      toast.error(t("automationsMore.scheduleCard.toast.deleteFailed"), {
+        description: e.message,
+      }),
   });
 
   return (
@@ -86,41 +91,49 @@ export function ScheduleCard({
         <Switch
           checked={on}
           onCheckedChange={(enabled) => actions.toggle.mutate({ item, enabled })}
-          aria-label={`Enable ${a.name}`}
+          aria-label={t("automationsMore.scheduleCard.enableAria", { name: a.name })}
         />
-        <span className="text-[13px] font-medium">{on ? "Enabled" : "Disabled"}</span>
+        <span className="text-[13px] font-medium">
+          {on ? t("automations.schedule.enabled") : t("automations.schedule.disabled")}
+        </span>
         <span className="ml-auto text-3xs text-muted-foreground">{why}</span>
       </div>
       <div className="space-y-1.5 border-t border-border pt-3">
         {scheduled && (
-          <Row label="Next run">
+          <Row label={t("automations.schedule.nextRun")}>
             {state?.nextRunAt ? (
               <span title={formatAt(state.nextRunAt)}>
                 {until(state.nextRunAt)}
                 {state.skipNextAt === state.nextRunAt && (
-                  <span className="text-status-waiting"> · will skip</span>
+                  <span className="text-status-waiting">
+                    {` ${t("automationsMore.scheduleCard.willSkip")}`}
+                  </span>
                 )}
               </span>
             ) : (
-              <span className="text-muted-foreground">Not scheduled</span>
+              <span className="text-muted-foreground">
+                {t("automations.schedule.notScheduled")}
+              </span>
             )}
           </Row>
         )}
-        <Row label="Source">
-          {SOURCE_LABEL[a.source]}
+        <Row label={t("automations.schedule.source")}>
+          {SOURCE_LABEL(locale)[a.source]}
           {a.templateId && <span className="text-muted-foreground"> · {a.templateId}</span>}
         </Row>
-        <Row label="Work key">
+        <Row label={t("automations.schedule.workKey")}>
           <code className="font-mono text-2xs">{a.workKey ?? `automation:${a.templateId}`}</code>
         </Row>
-        <Row label="Applies to">
-          {a.target.type === "project" ? "This project" : "All projects"}
+        <Row label={t("automations.schedule.appliesTo")}>
+          {a.target.type === "project"
+            ? t("automations.schedule.thisProject")
+            : t("automations.schedule.allProjects")}
         </Row>
       </div>
       {item.path && (
         <div className="rounded-lg border border-border bg-surface px-3 py-2 text-2xs">
           <div className="flex items-center gap-1.5 text-muted-foreground">
-            <FileCode2 className="size-3.5" /> Defined in a file; edit it there
+            <FileCode2 className="size-3.5" /> {t("automations.schedule.fileNote")}
           </div>
           <code className="mt-1 block font-mono break-all">{item.path}</code>
           <Button
@@ -130,7 +143,7 @@ export function ScheduleCard({
             onClick={() => reload.mutate()}
             disabled={reload.isPending}
           >
-            <RefreshCw /> Reload
+            <RefreshCw /> {t("automations.schedule.reload")}
           </Button>
         </div>
       )}
@@ -140,7 +153,7 @@ export function ScheduleCard({
           onClick={() => actions.run.mutate({ id: a.id, name: a.name })}
           disabled={actions.run.isPending || a.action.type === "triage"}
         >
-          <Play /> Run now
+          <Play /> {t("automations.schedule.runNow")}
         </Button>
         {scheduled &&
           state?.enabled &&
@@ -151,7 +164,7 @@ export function ScheduleCard({
               onClick={() => actions.unskipNext.mutate(a.id)}
               disabled={actions.unskipNext.isPending}
             >
-              <Undo2 /> Undo skip
+              <Undo2 /> {t("automations.schedule.undoSkip")}
             </Button>
           ) : (
             <Button
@@ -160,7 +173,7 @@ export function ScheduleCard({
               onClick={() => actions.skipNext.mutate(a.id)}
               disabled={!state.nextRunAt || actions.skipNext.isPending}
             >
-              <SkipForward /> Skip next
+              <SkipForward /> {t("automations.schedule.skipNext")}
             </Button>
           ))}
         {a.target.type === "all_projects" && state?.enabledOverride != null && (
@@ -169,9 +182,9 @@ export function ScheduleCard({
             variant="ghost"
             onClick={() => actions.clearOverride.mutate(a.id)}
             disabled={actions.clearOverride.isPending}
-            title="Follow the automation's own switch in this project again"
+            title={t("automationsMore.scheduleCard.clearOverrideTitle")}
           >
-            <Eraser /> Clear project override
+            <Eraser /> {t("automationsMore.scheduleCard.clearOverride")}
           </Button>
         )}
         {state?.enabled && a.trigger.type !== "manual" && (
@@ -180,7 +193,8 @@ export function ScheduleCard({
             variant="ghost"
             onClick={() => actions.pause.mutate({ id: a.id, paused: !state.paused })}
           >
-            {state.paused ? <Play /> : <Pause />} {state.paused ? "Resume" : "Pause"}
+            {state.paused ? <Play /> : <Pause />}{" "}
+            {state.paused ? t("automations.schedule.resume") : t("automations.schedule.pause")}
           </Button>
         )}
         {a.source === "database" && (
@@ -188,9 +202,10 @@ export function ScheduleCard({
             size="sm"
             variant="ghost"
             className="ml-auto text-muted-foreground hover:text-status-failed"
-            aria-label="Delete automation"
+            aria-label={t("automationsMore.scheduleCard.deleteAria")}
             onClick={() => {
-              if (window.confirm(`Delete "${a.name}"? Its run history stays.`)) remove.mutate();
+              if (window.confirm(t("automationsMore.scheduleCard.confirmDelete", { name: a.name })))
+                remove.mutate();
             }}
           >
             <Trash2 />

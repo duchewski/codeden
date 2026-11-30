@@ -5,6 +5,7 @@ import { HeldFollowUps } from "@/components/factory/held-follow-ups";
 import { AREA_LABEL } from "@/components/factory/meta";
 import { until } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 
 const PHASE_LABEL: Record<ScoutStatus["phase"], string> = {
   idle: "Idle",
@@ -18,6 +19,7 @@ const PHASE_LABEL: Record<ScoutStatus["phase"], string> = {
  * the review follow-ups held for it.
  */
 export function ScoutCard({ scout, projectId }: { scout: ScoutStatus; projectId: string }) {
+  const { locale } = useTranslation();
   const active = scout.phase !== "idle";
   return (
     <div
@@ -75,7 +77,7 @@ export function ScoutCard({ scout, projectId }: { scout: ScoutStatus; projectId:
                     )}
                   />
                 )}
-                {AREA_LABEL[l.area]}
+                {AREA_LABEL(locale)[l.area]}
               </Link>
             </li>
           ))}

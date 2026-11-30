@@ -8,15 +8,16 @@ import { Button } from "@/components/ui/button";
 import { useAutomationRuns, useAutomations } from "@/lib/automations";
 import { ago, duration } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import { RUN_STATUS, SKIP_REASON, TRIGGERED_BY } from "./meta";
 import { useAutomationActions } from "./use-automation-actions";
 
-const FILTERS: { id: AutomationRunStatus | "all"; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "running", label: "Running" },
-  { id: "queued", label: "Queued" },
-  { id: "skipped", label: "Skipped" },
-  { id: "failed", label: "Failed" },
+const FILTERS: { id: AutomationRunStatus | "all"; key: string }[] = [
+  { id: "all", key: "automations.runs.filter.all" },
+  { id: "running", key: "automations.runs.filter.running" },
+  { id: "queued", key: "automations.runs.filter.queued" },
+  { id: "skipped", key: "automations.runs.filter.skipped" },
+  { id: "failed", key: "automations.runs.filter.failed" },
 ];
 
 function RunRow({
@@ -32,7 +33,9 @@ function RunRow({
   onCancel: () => void;
   showAutomation: boolean;
 }) {
-  const status = RUN_STATUS[run.status];
+  const { t, locale } = useTranslation();
+  const status = RUN_STATUS(locale)[run.status];
+  const triggeredBy = TRIGGERED_BY(locale)[run.triggeredBy];
   const took =
     run.finishedAt && run.status !== "skipped"
       ? duration(Date.parse(run.finishedAt) - Date.parse(run.startedAt))
@@ -64,7 +67,7 @@ function RunRow({
         )}
         <span className="block truncate text-2xs text-muted-foreground">
           {run.skipReason ? (
-            <span className="text-status-waiting">{SKIP_REASON[run.skipReason]}</span>
+            <span className="text-status-waiting">{SKIP_REASON(locale)[run.skipReason]}</span>
           ) : run.error ? (
             <span className="text-status-failed">{run.error.message}</span>
           ) : (
@@ -73,13 +76,13 @@ function RunRow({
         </span>
         {!showAutomation && (
           <span className="block text-3xs text-muted-foreground/80">
-            {TRIGGERED_BY[run.triggeredBy]} · {ago(run.startedAt)}
+            {triggeredBy} · {ago(run.startedAt)}
             {took && ` · ${took}`}
           </span>
         )}
       </span>
       <span data-wide className="text-2xs text-muted-foreground">
-        {TRIGGERED_BY[run.triggeredBy]}
+        {triggeredBy}
       </span>
       <span data-wide className="text-2xs text-muted-foreground tabular-nums" title={run.startedAt}>
         {ago(run.startedAt)}
@@ -88,7 +91,7 @@ function RunRow({
       <span className="flex justify-end">
         {run.status === "queued" ? (
           <Button size="xs" variant="ghost" className="text-muted-foreground" onClick={onCancel}>
-            <X /> Cancel
+            <X /> {t("automationsMore.runs.cancel")}
           </Button>
         ) : run.sessionId ? (
           <Link
@@ -97,7 +100,7 @@ function RunRow({
             className="flex items-center gap-0.5 text-2xs text-primary hover:underline"
             data-testid="run-session-link"
           >
-            Session <ArrowUpRight className="size-3" />
+            {t("automationsMore.runs.session")} <ArrowUpRight className="size-3" />
           </Link>
         ) : null}
       </span>
@@ -115,6 +118,7 @@ export function RunsTable({
   automationId?: string;
   limit?: number;
 }) {
+  const { t } = useTranslation();
   const [filter, setFilter] = useState<AutomationRunStatus | "all">("all");
   const runs = useAutomationRuns({
     projectId,
@@ -146,15 +150,14 @@ export function RunsTable({
               filter === f.id && "bg-accent text-foreground",
             )}
           >
-            {f.label}
+            {t(f.key)}
           </button>
         ))}
       </div>
       {list.length === 0 && !runs.isLoading ? (
         <div className="rounded-xl border border-dashed border-border">
-          <EmptyState icon={<History />} title="No runs yet">
-            Runs appear here when a schedule, an event or Run now fires, including skipped ones with
-            the reason.
+          <EmptyState icon={<History />} title={t("automations.runs.empty.title")}>
+            {t("automationsMore.runs.emptyHelp")}
           </EmptyState>
         </div>
       ) : (

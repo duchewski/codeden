@@ -26,6 +26,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useRecheckSetup, useSession, useSetupStatus, useSnapshotData } from "@/lib/queries";
 import { useHandoffBlocked, useHandoffSession } from "@/lib/session-actions";
+import { useTranslation } from "@/stores/locale";
 import { useUiStore } from "@/stores/ui";
 
 /**
@@ -108,6 +109,7 @@ function HandoffForm({
   asked: string | null;
   onDone: () => void;
 }) {
+  const { t } = useTranslation();
   const providers = useSnapshotData((s) => s.runner.providers, []);
   const checks = useSetupStatus({ staleTime: 60_000 }).data?.checks;
   // Until the user picks, the default follows the setup checks as they arrive.
@@ -138,7 +140,7 @@ function HandoffForm({
     <DialogContent className="sm:max-w-lg" data-testid="handoff-dialog">
       <DialogHeader>
         <DialogTitle className="flex items-center gap-2">
-          <ArrowRightLeft className="size-4 text-muted-foreground" /> Hand off this session
+          <ArrowRightLeft className="size-4 text-muted-foreground" /> {t("thread.handoff.title")}
         </DialogTitle>
         <DialogDescription>
           Continue the work in a new session, on any provider. It starts from this session's code (a
@@ -148,7 +150,7 @@ function HandoffForm({
       </DialogHeader>
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
-          <Label>Continue with</Label>
+          <Label>{t("thread.handoff.continueWith")}</Label>
           <div className="w-fit rounded-lg border border-border px-1 py-0.5">
             <ModelPicker
               providers={providers}
@@ -161,15 +163,17 @@ function HandoffForm({
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="handoff-note">
-            What should it do next?{" "}
-            <span className="font-normal text-muted-foreground">Optional</span>
+            {t("thread.handoff.noteLabel")}{" "}
+            <span className="font-normal text-muted-foreground">
+              {t("thread.handoff.optional")}
+            </span>
           </Label>
           <Textarea
             id="handoff-note"
             value={note}
             maxLength={HANDOFF_NOTE_MAX}
             rows={3}
-            placeholder="Continue where it left off"
+            placeholder={t("thread.handoff.notePlaceholder")}
             disabled={handoff.isPending}
             onChange={(e) => setNote(e.target.value)}
             onKeyDown={(e) => {
@@ -206,7 +210,7 @@ function HandoffForm({
               disabled={recheck.isPending}
               onClick={() => recheck.mutate()}
             >
-              {recheck.isPending ? "Checking…" : "Check again"}
+              {recheck.isPending ? t("thread.handoff.checking") : t("thread.handoff.checkAgain")}
             </Button>
           </div>
         )}
@@ -219,7 +223,7 @@ function HandoffForm({
       </div>
       <DialogFooter>
         <Button variant="ghost" onClick={onDone}>
-          Cancel
+          {t("thread.handoff.cancel")}
         </Button>
         <Button onClick={submit} disabled={problem !== null || handoff.isPending}>
           {handoff.isPending && <Loader2 className="animate-spin" aria-hidden />}

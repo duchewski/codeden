@@ -12,6 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useTranslation } from "@/stores/locale";
 import { placeholdersFor } from "./meta";
 
 /** The "Insert placeholder" menu: always-available fields plus the trigger event's. */
@@ -27,12 +28,14 @@ function PlaceholderMenu({
   onClosed: () => void;
   disabled?: boolean;
 }) {
-  const groups = placeholdersFor(trigger);
+  const { t, locale } = useTranslation();
+  const groups = placeholdersFor(trigger, locale);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button size="xs" variant="outline" disabled={disabled}>
-          <Braces /> Insert placeholder <ChevronDown className="opacity-60" />
+          <Braces /> {t("automationsMore.prompt.insertPlaceholder")}{" "}
+          <ChevronDown className="opacity-60" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
@@ -84,7 +87,11 @@ export function PromptField({
   docKey: string;
   placeholder: string;
 }) {
+  const { t } = useTranslation();
   const api = useRef<CodeEditorApi | null>(null);
+  const [footerBefore = "", footerAfter = ""] = t("automationsMore.prompt.footer").split(
+    "{{project.name}}",
+  );
   return (
     <div className="space-y-1.5">
       <div className="flex items-end gap-2">
@@ -117,8 +124,9 @@ export function PromptField({
         )}
       </div>
       <p className="text-3xs text-muted-foreground">
-        Markdown. Placeholders like <code className="font-mono">{"{{project.name}}"}</code> are
-        filled in when it runs.
+        {footerBefore}
+        <code className="font-mono">{"{{project.name}}"}</code>
+        {footerAfter}
       </p>
     </div>
   );

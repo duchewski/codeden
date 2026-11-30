@@ -5,6 +5,7 @@ import { useClient } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { transcribeRecording } from "@/lib/voice/cloud-stt";
 import { recordClip } from "@/lib/voice/recorder";
+import { useTranslation } from "@/stores/locale";
 
 const TEST_SECONDS = 5;
 
@@ -32,6 +33,7 @@ export function WhisperTest({
   className?: string;
 }) {
   const client = useClient();
+  const { t } = useTranslation();
   const [phase, setPhase] = useState<"idle" | "recording" | "transcribing">("idle");
   const [left, setLeft] = useState(TEST_SECONDS);
   const [result, setResult] = useState<TestResult | null>(null);
@@ -76,25 +78,28 @@ export function WhisperTest({
         >
           {phase === "idle" ? <Mic /> : <Loader2 className="animate-spin" />}
           {phase === "recording"
-            ? `Listening… ${left}s`
+            ? t("settings.voiceLocal.test.listening", { seconds: left })
             : phase === "transcribing"
-              ? "Transcribing…"
-              : "Test"}
+              ? t("settings.voiceLocal.test.transcribing")
+              : t("common.test")}
         </Button>
         {phase === "idle" && !result && !error && (
           <span className="text-2xs text-muted-foreground">
-            Records {TEST_SECONDS} seconds, then transcribes them on this machine.
+            {t("settings.voiceLocal.test.help")}
           </span>
         )}
       </div>
       {result && (
         <div className="rounded-lg border border-border bg-background/50 px-3 py-2 text-[13px]">
           <div className={cn(!result.text && "text-muted-foreground italic")}>
-            {result.text ? `“${result.text}”` : "No speech was heard."}
+            {result.text ? `“${result.text}”` : t("settings.voiceLocal.test.noSpeech")}
           </div>
           <div className="mt-1 text-2xs text-muted-foreground">
-            {result.elapsedMs !== null ? `Transcribed in ${seconds(result.elapsedMs)} · ` : ""}
-            {seconds(result.roundTripMs)} round trip
+            {result.elapsedMs !== null
+              ? t("settings.voiceLocal.test.transcribedIn", { time: seconds(result.elapsedMs) })
+              : ""}
+            {seconds(result.roundTripMs)}
+            {t("settings.voiceLocal.test.roundTrip")}
           </div>
         </div>
       )}

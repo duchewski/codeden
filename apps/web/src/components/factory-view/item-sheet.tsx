@@ -18,12 +18,14 @@ import { useFactoryItem } from "@/lib/factory";
 import { ago } from "@/lib/format";
 import { platform } from "@/lib/platform";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import { NeedActions } from "./need-actions";
 import { cardNumber, cardStateLabel, type ViewCard } from "./stages";
 import { stepTrail } from "./step-trail";
 import { StateMarker, TypeBadge } from "./view-card";
 
 function Trail({ item, card }: { item: FactoryItem; card: ViewCard }) {
+  const { locale } = useTranslation();
   const trail = stepTrail({ type: item.type, step: card.item.step, stage: card.item.stage });
   return (
     <ol className="flex flex-col gap-1" aria-label="Pipeline steps">
@@ -49,7 +51,7 @@ function Trail({ item, card }: { item: FactoryItem; card: ViewCard }) {
             />
           )}
           <span>
-            {stepLabel(step, item.type)}
+            {stepLabel(step, item.type, locale)}
             {note && (
               <span className="block text-2xs font-normal text-muted-foreground">{note}</span>
             )}
@@ -83,6 +85,7 @@ function ExternalButton({ url, children }: { url: string; children: ReactNode })
 }
 
 function Body({ projectId, card }: { projectId: string; card: ViewCard }) {
+  const { t, locale } = useTranslation();
   const { data, error } = useFactoryItem(projectId, card.item.id);
   if (error) return <p className="px-4 text-2xs text-muted-foreground">{error.message}</p>;
   if (!data) return <Skeleton className="mx-4 h-48 rounded-xl" />;
@@ -121,7 +124,7 @@ function Body({ projectId, card }: { projectId: string; card: ViewCard }) {
         <Trail item={item} card={card} />
       </section>
       <section className="space-y-2 rounded-xl border border-border bg-card p-3">
-        <Fact label="Issue">
+        <Fact label={t("factory.item.fact.issue")}>
           {item.issue ? (
             <ExternalButton url={item.issue.url}>
               <CircleDot className="size-3" />#{item.issue.number}
@@ -130,30 +133,34 @@ function Body({ projectId, card }: { projectId: string; card: ViewCard }) {
             "—"
           )}
         </Fact>
-        <Fact label={!item.pr && pr ? "Pull request (rebuilt)" : "Pull request"}>
+        <Fact
+          label={!item.pr && pr ? "Pull request (rebuilt)" : t("factory.item.fact.pullRequest")}
+        >
           {pr ? (
             <ExternalButton url={pr.url}>
               <GitPullRequest className="size-3" />#{pr.number}
               {card.pr?.pr.number === pr.number
-                ? ` · ${PR_STATE_LABEL[card.pr.state].label}`
+                ? ` · ${PR_STATE_LABEL(locale)[card.pr.state].label}`
                 : ` · ${pr.state}`}
             </ExternalButton>
           ) : (
             "—"
           )}
         </Fact>
-        <Fact label="Builder">
+        <Fact label={t("factory.item.fact.builder")}>
           <SessionLink id={item.builderSessionId} label={item.builderProvider ?? "session"} />
         </Fact>
-        <Fact label="Reviewer">
+        <Fact label={t("factory.item.fact.reviewer")}>
           <SessionLink id={item.reviewerSessionId} label={item.reviewerProvider ?? "session"} />
         </Fact>
-        <Fact label="Stage">{STAGE_LABEL[item.stage].label}</Fact>
-        {item.attempts > 0 && <Fact label="Revise rounds">{item.attempts}</Fact>}
-        <Fact label="Cost">
+        <Fact label="Stage">{STAGE_LABEL(locale)[item.stage].label}</Fact>
+        {item.attempts > 0 && (
+          <Fact label={t("factory.item.fact.reviseRounds")}>{item.attempts}</Fact>
+        )}
+        <Fact label={t("factory.item.fact.cost")}>
           <CostValue cost={cost} />
         </Fact>
-        {cap && <Fact label="Spend cap">{cap}</Fact>}
+        {cap && <Fact label={t("factory.item.fact.spendCap")}>{cap}</Fact>}
         <Fact label="In this step">{ago(card.since)}</Fact>
       </section>
       <section>
@@ -208,6 +215,7 @@ export function ItemSheet({
   card: ViewCard | null;
   onClose: () => void;
 }) {
+  const { locale } = useTranslation();
   return (
     <Sheet open={card !== null} onOpenChange={(open) => !open && onClose()}>
       <SheetContent
@@ -226,7 +234,7 @@ export function ItemSheet({
               </SheetTitle>
               <SheetDescription className="flex items-center gap-1.5 text-2xs">
                 <StateMarker state={card.state} />
-                {cardStateLabel(card)}
+                {cardStateLabel(card, locale)}
                 <TypeBadge type={card.item.type} />
               </SheetDescription>
             </SheetHeader>

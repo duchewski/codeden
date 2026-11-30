@@ -22,6 +22,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import { Skeleton } from "@/components/ui/skeleton";
 import { useFactoryStatus } from "@/lib/factory";
 import { useProject, useSessionLookups, useSnapshot, useSnapshotData } from "@/lib/queries";
+import { useTranslation } from "@/stores/locale";
 
 const CHAT_KEY = "codeden.factoryView.chat";
 const noSessions: Session[] = [];
@@ -66,6 +67,7 @@ function Frame({ children }: { children: ReactNode }) {
  * WebSocket, as on the factory panel.
  */
 export function FactoryViewPage({ projectId }: { projectId: string }) {
+  const { t } = useTranslation();
   const { data: snapshot } = useSnapshot();
   const project = useProject(projectId);
   const factory = project ? isFactoryMode(project.autonomyMode) : false;
@@ -142,9 +144,13 @@ export function FactoryViewPage({ projectId }: { projectId: string }) {
   if (!project)
     return (
       <Frame>
-        <EmptyState icon={<Factory />} title="Project not found" className="flex-1">
+        <EmptyState
+          icon={<Factory />}
+          title={t("factory.view.empty.projectNotFound")}
+          className="flex-1"
+        >
           <Link to="/" className="text-primary hover:underline">
-            Back to CodeDen
+            {t("factory.view.empty.backToCodeDen")}
           </Link>
         </EmptyState>
       </Frame>
@@ -154,12 +160,12 @@ export function FactoryViewPage({ projectId }: { projectId: string }) {
       <Frame>
         <EmptyState
           icon={<Factory />}
-          title="Not a factory project"
+          title={t("factory.view.empty.notFactory")}
           className="flex-1"
           action={
             <Button size="sm" variant="outline" asChild>
               <Link to="/projects/$projectId" params={{ projectId }}>
-                Back to the project
+                {t("factory.view.empty.backToProject")}
               </Link>
             </Button>
           }
@@ -234,7 +240,7 @@ export function FactoryViewPage({ projectId }: { projectId: string }) {
                   className="text-xs text-muted-foreground"
                   data-testid="factory-view-floor-unsupported"
                 >
-                  Factory floor needs WebGL; showing the board.
+                  {t("factory.view.noWebgl")}
                 </p>
               )}
               <StatsStrip f={f} />
@@ -244,7 +250,7 @@ export function FactoryViewPage({ projectId }: { projectId: string }) {
           {chatColumn && chatOpen && !scene && (
             <aside
               className="flex w-[340px] shrink-0 flex-col border-l border-border bg-surface/40 2xl:w-[400px]"
-              aria-label="Project manager chat"
+              aria-label={t("factory.view.chat.pm")}
             >
               <QuickChat projectId={projectId} onCollapse={() => setChatOpen(false)} />
             </aside>
@@ -256,7 +262,7 @@ export function FactoryViewPage({ projectId }: { projectId: string }) {
                 scene ? setSceneOverlay(true) : chatColumn ? setChatOpen(true) : setChatSheet(true)
               }
               className="flex w-10 shrink-0 flex-col items-center gap-2 border-l border-border py-3 text-2xs text-muted-foreground hover:bg-muted/50 hover:text-foreground"
-              aria-label="Show the PM chat"
+              aria-label={t("factory.view.chat.show")}
               data-testid="factory-view-chat-show"
             >
               <Bot className="size-4 text-primary" aria-hidden />
@@ -282,7 +288,7 @@ export function FactoryViewPage({ projectId }: { projectId: string }) {
               showCloseButton={false}
               className="gap-0 p-0 data-[side=bottom]:h-[85dvh] data-[side=bottom]:rounded-t-2xl data-[side=right]:w-[min(26rem,90vw)] data-[side=right]:sm:max-w-none"
             >
-              <SheetTitle className="sr-only">Project manager chat</SheetTitle>
+              <SheetTitle className="sr-only">{t("factory.view.chat.pm")}</SheetTitle>
               <SheetDescription className="sr-only">
                 The latest messages with this project's PM
               </SheetDescription>

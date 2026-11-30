@@ -10,6 +10,7 @@ import { useClient } from "@/lib/api";
 import { factoryKeys, useFactoryStatus } from "@/lib/factory";
 import { ago, compact, usd } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import { AutonomyDialog, ExperimentalBadge } from "./autonomy-dialog";
 import { DrainChip } from "./drain-chip";
 import { FactoryRunButtons, OpenFactoryViewButton } from "./factory-actions";
@@ -77,6 +78,7 @@ function LoopState({ state, stopped }: { state: keyof typeof LOOP_LABEL; stopped
  * agent pool and budget, merge checks, recent results and the issues ignored for their author.
  */
 export function FactoryPanel({ project }: { project: Project }) {
+  const { t } = useTranslation();
   const projectId = project.id;
   const client = useClient();
   const queryClient = useQueryClient();
@@ -89,7 +91,7 @@ export function FactoryPanel({ project }: { project: Project }) {
   const resume = useMutation({
     mutationFn: () => client.factory.resume(projectId),
     onSuccess: () => {
-      toast.success("Loop resumed");
+      toast.success(t("factory.panel.loop_resumed"));
       refresh();
     },
     onError: fail("Couldn't resume"),
@@ -97,7 +99,7 @@ export function FactoryPanel({ project }: { project: Project }) {
   const digest = useMutation({
     mutationFn: () => client.factory.digest(projectId),
     onSuccess: (d) => {
-      toast.success("Digest ready in your inbox", {
+      toast.success(t("factory.panel.digest_ready"), {
         description: `${d.shipped.length} shipped, ${d.rejected.length} rejected, ${d.waiting.length} waiting`,
       });
       refresh();
@@ -140,7 +142,7 @@ export function FactoryPanel({ project }: { project: Project }) {
           <OpenFactoryViewButton projectId={projectId} variant="outline" />
           {f.loopState === "paused" && !f.drain && (
             <Button size="sm" onClick={() => resume.mutate()} disabled={resume.isPending}>
-              <Play /> Resume
+              <Play /> {t("common.resume")}
             </Button>
           )}
           <FactoryRunButtons f={f} stopped={stopped} />
@@ -186,9 +188,11 @@ export function FactoryPanel({ project }: { project: Project }) {
         )}
         <div>
           <div className="mb-1 flex items-center gap-2">
-            <span className="text-2xs font-medium text-muted-foreground">Pipelines</span>
+            <span className="text-2xs font-medium text-muted-foreground">
+              {t("factory.panel.pipelines")}
+            </span>
             <span className="text-3xs text-muted-foreground/80">
-              Click an issue to open the agent working on it
+              {t("factory.panel.click_issue_hint")}
             </span>
             <span className="ml-auto flex min-w-0 items-center gap-1.5">
               <WipChip f={f} />
@@ -203,7 +207,7 @@ export function FactoryPanel({ project }: { project: Project }) {
         </div>
         <div className="flex flex-wrap gap-2">
           <Meter
-            label="Spend today"
+            label={t("factory.panel.spend_today")}
             value={budgetUsd ? f.spendToday.usd : f.spendToday.tokens}
             max={budgetUsd ?? budgetTokens ?? 0}
             display={
@@ -213,14 +217,14 @@ export function FactoryPanel({ project }: { project: Project }) {
             }
           />
           <Meter
-            label="Agents working"
+            label={t("factory.panel.agents_working")}
             value={f.activeSessions}
             max={f.limits.maxConcurrentSessions}
             display={`${f.activeSessions} / ${f.limits.maxConcurrentSessions}`}
             warn={false}
           />
           <Meter
-            label="PRs in progress"
+            label={t("factory.panel.prs_in_progress")}
             value={f.wip.openPrs}
             max={f.wip.limit}
             display={`${f.wip.openPrs} / ${f.wip.limit}`}
@@ -228,7 +232,7 @@ export function FactoryPanel({ project }: { project: Project }) {
           />
           {f.limits.autoMerge ? (
             <Meter
-              label="Merges today"
+              label={t("factory.panel.merges_today")}
               value={f.mergesToday}
               max={f.limits.maxMergesPerDay}
               display={`${f.mergesToday} / ${f.limits.maxMergesPerDay}`}
@@ -236,7 +240,7 @@ export function FactoryPanel({ project }: { project: Project }) {
             />
           ) : (
             <Meter
-              label="Ready for you"
+              label={t("factory.panel.ready_for_you")}
               value={readyCount}
               max={Math.max(readyCount, 1)}
               display={`${readyCount} PR${readyCount === 1 ? "" : "s"}`}
@@ -244,7 +248,7 @@ export function FactoryPanel({ project }: { project: Project }) {
             />
           )}
           <Meter
-            label="Failures in a row"
+            label={t("factory.panel.failures_in_a_row")}
             value={f.consecutiveFailures}
             max={f.limits.pauseAfterConsecutiveFailures}
             display={`${f.consecutiveFailures} / ${f.limits.pauseAfterConsecutiveFailures}`}

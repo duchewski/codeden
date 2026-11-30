@@ -5,6 +5,7 @@ import { InfoHint } from "@/components/common/info-hint";
 import { FactoryGuideLink } from "@/components/factory/factory-guide";
 import { GUIDE_ANCHOR } from "@/lib/factory-guide";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import { HeldIssues } from "./held-issues";
 import { useWide } from "./hooks";
 import { NeedsYouCard } from "./need-actions";
@@ -26,20 +27,21 @@ import { ViewCardButton } from "./view-card";
  * the first render, so opening the view doesn't read every card out.
  */
 function useMoveAnnouncement(pipeline: ViewPipeline): string {
+  const { t, locale } = useTranslation();
   const before = useRef<Map<string, ViewPlace> | null>(null);
   const [message, setMessage] = useState("");
   useEffect(() => {
     const prev = before.current;
     before.current = placesOf(pipeline);
     if (!prev) return;
-    const lines = describeMoves(prev, pipeline);
+    const lines = describeMoves(prev, pipeline, locale);
     if (lines.length === 0) return;
     setMessage(
       lines.length > 4
-        ? `${lines.slice(0, 4).join(" ")} And ${lines.length - 4} more.`
+        ? `${lines.slice(0, 4).join(" ")} ${t("factory.view.board.andMore", { count: lines.length - 4 })}`
         : lines.join(" "),
     );
-  }, [pipeline]);
+  }, [pipeline, t, locale]);
   return message;
 }
 
@@ -174,12 +176,13 @@ function NeedsYou({
   projectId: string;
 }) {
   const headingId = useId();
+  const { t, locale } = useTranslation();
   if (cards.length === 0)
     return (
       <p className="flex items-center gap-1.5 px-1 text-2xs text-muted-foreground">
-        <UserRound className="size-3" aria-hidden /> Nothing waits on you.
+        <UserRound className="size-3" aria-hidden /> {t("factory.view.board.nothingWaits")}
         <FactoryGuideLink section={GUIDE_ANCHOR.needsYou} className="text-muted-foreground">
-          What lands here?
+          {t("factory.view.board.whatLands")}
         </FactoryGuideLink>
       </p>
     );
@@ -199,7 +202,7 @@ function NeedsYou({
         className="mb-1.5 flex items-center gap-1.5 px-1 text-[12px] font-medium text-status-waiting"
       >
         <UserRound className="size-3.5 shrink-0" aria-hidden />
-        <span className="whitespace-nowrap">{NEEDS_YOU_LABEL}</span>
+        <span className="whitespace-nowrap">{NEEDS_YOU_LABEL(locale)}</span>
         <span className="rounded-full bg-status-waiting/12 px-1.5 text-[10px] leading-4 tabular-nums">
           {cards.length}
         </span>
@@ -243,6 +246,8 @@ export function PipelineBoard({
   onOpen: (card: ViewCard) => void;
 }) {
   const wide = useWide();
+  const { t, locale } = useTranslation();
+  const stages = VIEW_STAGES(locale);
   const announcement = useMoveAnnouncement(pipeline);
   const scout = f.mode === "dark_factory" ? f.scout : null;
   const ignored = f.ignored.length;
@@ -275,7 +280,7 @@ export function PipelineBoard({
         )}
         data-testid="factory-view-pipeline"
       >
-        {VIEW_STAGES.map((stage, i) => {
+        {stages.map((stage, i) => {
           const cards = pipeline.stages[stage.id];
           return (
             <Stage
@@ -284,7 +289,7 @@ export function PipelineBoard({
               hint={stage.hint}
               count={cards.length + extra(stage.id)}
               wide={wide}
-              last={i === VIEW_STAGES.length - 1}
+              last={i === stages.length - 1}
             >
               <div className="flex flex-col gap-1.5">
                 {stage.id === "intake" && scout && (
@@ -297,7 +302,7 @@ export function PipelineBoard({
                   empty={
                     stage.id === "intake" && (scout || f.held.length > 0)
                       ? undefined
-                      : { text: "Nothing here", guide: GUIDE_ANCHOR[stage.id] }
+                      : { text: t("factory.view.board.nothingHere"), guide: GUIDE_ANCHOR[stage.id] }
                   }
                 />
                 {stage.id === "intake" && <HeldIssues held={f.held} />}

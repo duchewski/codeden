@@ -5,19 +5,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useClient } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import { PlanApprovalCard } from "./plan-approval-card";
-
-const actionLabel: Record<ItemOf<"approval_request">["action"], string> = {
-  command: "Command",
-  file_change: "File change",
-  outside_worktree: "Outside the worktree",
-  network: "Network access",
-  git_destructive: "Destructive git",
-  secrets: "Secrets access",
-  tool: "Tool",
-  plan: "Plan",
-  other: "Action",
-};
 
 const decisionLabel: Record<ApprovalDecision, string> = {
   allow_once: "Approved once",
@@ -55,7 +44,19 @@ function ActionApprovalCard({
   sessionId: string;
   compact: boolean;
 }) {
+  const { t } = useTranslation();
   const client = useClient();
+  const actionLabel: Record<ItemOf<"approval_request">["action"], string> = {
+    command: t("thread.approval.action.command"),
+    file_change: t("thread.approval.action.fileChange"),
+    outside_worktree: t("thread.approval.action.outside"),
+    network: t("thread.approval.action.network"),
+    git_destructive: t("thread.approval.action.destructive"),
+    secrets: t("thread.approval.action.secrets"),
+    tool: t("thread.approval.action.tool"),
+    plan: t("thread.plan.title"),
+    other: t("thread.approval.action.other"),
+  };
   const pending = item.status === "in_progress";
   const decide = useMutation({
     mutationFn: (decision: ApprovalDecision) =>
@@ -73,7 +74,7 @@ function ActionApprovalCard({
         />
         <span className="min-w-0 truncate">{item.title}</span>
         <span className="ml-auto shrink-0 text-2xs">
-          {item.decision ? decisionLabel[item.decision] : "Cancelled"}
+          {item.decision ? decisionLabel[item.decision] : t("thread.approval.cancelled")}
           {item.decidedBy && item.decidedBy !== "user" ? ` by ${item.decidedBy}` : ""}
         </span>
       </div>
@@ -87,7 +88,7 @@ function ActionApprovalCard({
       <div className="flex items-center gap-2 border-b border-status-waiting/15 bg-status-waiting/[0.07] px-3.5 py-2">
         <ShieldAlert className="size-4 text-status-waiting" />
         <span className="text-2xs font-semibold tracking-wider text-status-waiting uppercase">
-          Approval needed
+          {t("thread.approval.needed")}
         </span>
         <span className="ml-auto rounded-full border border-status-waiting/25 px-2 py-px text-3xs text-status-waiting/90">
           {actionLabel[item.action]}
@@ -126,7 +127,7 @@ function ActionApprovalCard({
         <div className="flex flex-wrap items-center gap-2 pt-0.5">
           {item.options.includes("allow_once") && (
             <Button size="sm" disabled={busy} onClick={() => decide.mutate("allow_once")}>
-              <Check /> Approve
+              <Check /> {t("thread.approval.approve")}
             </Button>
           )}
           {item.options.includes("allow_session") && (
@@ -136,7 +137,7 @@ function ActionApprovalCard({
               disabled={busy}
               onClick={() => decide.mutate("allow_session")}
             >
-              Always allow this session
+              {t("thread.approval.allowSession")}
             </Button>
           )}
           {item.options.includes("deny") && (
@@ -147,7 +148,7 @@ function ActionApprovalCard({
               className="text-muted-foreground hover:text-status-failed"
               onClick={() => decide.mutate("deny")}
             >
-              Deny
+              {t("thread.approval.deny")}
             </Button>
           )}
           {!compact && item.cwd && (

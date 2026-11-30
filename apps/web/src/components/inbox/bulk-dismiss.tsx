@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { type CodeDenClient, useClient } from "@/lib/api";
 import { splitForDismiss } from "@/lib/inbox";
+import { useTranslation } from "@/stores/locale";
 
 /** How long a bulk dismiss can be undone from its toast. */
 export const UNDO_MS = 10_000;
@@ -23,16 +24,17 @@ export const UNDO_MS = 10_000;
 /** How many of the items that stay the confirmation names. */
 const NAMED = 5;
 
-const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-const notices = (n: number) => count(n, "notice");
+type Translate = ReturnType<typeof useTranslation>["t"];
+
+const noticesOf = (t: Translate) => (n: number) =>
+  `${n} ${t(n === 1 ? "inbox.bulk.notice.one" : "inbox.bulk.notice.other")}`;
 
 /** "3 items that wait on you stay" (or "1 item that waits on you stays"). */
-function stayLine(n: number): string {
-  return n === 1 ? "1 item that waits on you stays" : `${n} items that wait on you stay`;
-}
+const stayLineOf = (t: Translate) => (n: number) =>
+  n === 1 ? t("inbox.bulk.staying.one") : t("inbox.bulk.staying.other", { count: n });
 
 /** A toast's line for the items the server kept: "3 items that wait on you stay.", or none. */
-function keptLine(kept: number): string | undefined {
+function keptLine(kept: number, stayLine: (n: number) => string): string | undefined {
   return kept > 0 ? `${stayLine(kept)}.` : undefined;
 }
 
@@ -52,16 +54,21 @@ function batches(ids: string[]): string[][] {
  * Undo from the toast: reopens exactly what the dismiss closed (`POST /api/inbox/restore`). When
  * a later request fails, the toast still says what the earlier ones reopened.
  */
-async function undo(client: CodeDenClient, ids: string[], what: (n: number) => string) {
+async function undo(
+  client: CodeDenClient,
+  ids: string[],
+  what: (n: number) => string,
+  t: Translate,
+) {
   let restored = 0;
   try {
     for (const batch of batches(ids)) restored += (await client.restoreInbox(batch)).restored;
-    toast.success(`Restored ${what(restored)}`);
+    toast.success(`${t("inbox.bulk.toast.restored")}${what(restored)}`);
   } catch (e) {
     const message =
       restored > 0
-        ? `Restored ${what(restored)}, then couldn't restore the rest`
-        : "Couldn't undo the dismiss";
+        ? `${t("inbox.bulk.toast.restored")}${what(restored)}, then couldn't restore the rest`
+        : t("inbox.bulk.toast.undoFailed");
     toast.error(message, { description: (e as Error).message });
   }
 }
@@ -82,6 +89,8 @@ interface BulkResult {
  */
 export function useBulkDismiss(what: (n: number) => string) {
   const client = useClient();
+  const { t } = useTranslation();
+  const stayLine = stayLineOf(t);
   return useMutation({
     mutationFn: async (items: InboxItem[]): Promise<BulkResult> => {
       const total: BulkResult = { dismissed: 0, ids: [], kept: 0 };
@@ -99,25 +108,32 @@ export function useBulkDismiss(what: (n: number) => string) {
       }
       return total;
     },
-    onError: (e: Error) => toast.error("Couldn't dismiss them", { description: e.message }),
+    onError: (e: Error) =>
+      toast.error(t("inbox.bulk.toast.dismissFailed"), { description: e.message }),
     onSuccess: (res) => {
-      const kept = keptLine(res.kept);
+      const kept = keptLine(res.kept, stayLine);
       if (res.dismissed === 0) {
-        toast.warning("Nothing was dismissed", { description: kept });
+        toast.warning(t("inbox.bulk.toast.nothing"), { description: kept });
         return;
       }
-      const action = { label: "Undo", onClick: () => void undo(client, res.ids, what) };
+      const action = {
+        label: t("inbox.bulk.undo"),
+        onClick: () => void undo(client, res.ids, what, t),
+      };
       if (res.error) {
         // The reason first, then what the requests that went through kept, as on success.
         const reason = res.error.message;
-        toast.error(`Dismissed ${what(res.dismissed)}, then couldn't dismiss the rest`, {
-          description: kept ? `${sentence(reason)} ${kept}` : reason,
-          action,
-          duration: UNDO_MS,
-        });
+        toast.error(
+          `${t("inbox.bulk.toast.dismissed")}${what(res.dismissed)}, then couldn't dismiss the rest`,
+          {
+            description: kept ? `${sentence(reason)} ${kept}` : reason,
+            action,
+            duration: UNDO_MS,
+          },
+        );
         return;
       }
-      toast.success(`Dismissed ${what(res.dismissed)}`, {
+      toast.success(`${t("inbox.bulk.toast.dismissed")}${what(res.dismissed)}`, {
         description: kept,
         action,
         duration: UNDO_MS,
@@ -145,6 +161,9 @@ export function DismissView({
   alsoStaying?: StayingItem[];
 }) {
   const [confirming, setConfirming] = useState(false);
+  const { t } = useTranslation();
+  const notices = noticesOf(t);
+  const stayLine = stayLineOf(t);
   const bulk = useBulkDismiss(notices);
   const { dismiss, stay } = splitForDismiss(items);
   const staying: StayingItem[] = [...alsoStaying, ...stay];
@@ -163,21 +182,25 @@ export function DismissView({
         onClick={() => setConfirming(true)}
         disabled={bulk.isPending}
       >
-        <CheckCheck /> Dismiss {n}
+        <CheckCheck /> {t("inbox.bulk.dismissButton", { count: n })}
       </Button>
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Dismiss {notices(n)}?</AlertDialogTitle>
+            <AlertDialogTitle>
+              {t("inbox.bulk.confirm.title", { count: notices(n) })}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              {notices(n)} will be dismissed
-              {staying.length > 0 ? `; ${stayLine(staying.length)}.` : "."} You can undo it for a
-              few seconds.
+              {notices(n)} {t("inbox.bulk.confirm.body")}
+              {staying.length > 0 ? `; ${stayLine(staying.length)}.` : "."}{" "}
+              {t("inbox.bulk.confirm.undoHint")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           {named.length > 0 && (
             <div className="min-w-0 text-[13px]" data-testid="dismiss-staying">
-              <div className="mb-1.5 text-2xs text-muted-foreground">Staying</div>
+              <div className="mb-1.5 text-2xs text-muted-foreground">
+                {t("inbox.bulk.confirm.staying")}
+              </div>
               <ul className="space-y-1">
                 {named.map((s) => (
                   <li key={s.id} className="truncate">
@@ -185,12 +208,18 @@ export function DismissView({
                   </li>
                 ))}
               </ul>
-              {more > 0 && <div className="mt-1 text-muted-foreground">and {more} more</div>}
+              {more > 0 && (
+                <div className="mt-1 text-muted-foreground">
+                  {t("inbox.bulk.confirm.more", { count: more })}
+                </div>
+              )}
             </div>
           )}
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => bulk.mutate(dismiss)}>Dismiss {n}</AlertDialogAction>
+            <AlertDialogCancel>{t("inbox.bulk.confirm.cancel")}</AlertDialogCancel>
+            <AlertDialogAction onClick={() => bulk.mutate(dismiss)}>
+              {t("inbox.bulk.dismissButton", { count: n })}
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

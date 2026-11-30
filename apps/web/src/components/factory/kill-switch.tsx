@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/select";
 import { useClient } from "@/lib/api";
 import { factoryKeys } from "@/lib/factory";
+import { useTranslation } from "@/stores/locale";
 
 type Scope = { projectId: string } | "global";
 /** What the confirmation asks about. */
@@ -64,20 +65,25 @@ const COPY: Record<
   },
 };
 
-function toastResult(res: KillSwitchResponse, global: boolean, mode: KillSwitchMode | "off") {
+function toastResult(
+  t: (key: string, values?: Record<string, string | number>) => string,
+  res: KillSwitchResponse,
+  global: boolean,
+  mode: KillSwitchMode | "off",
+) {
   if (res.draining) {
     const n = res.inFlight;
-    toast.success("Finishing current work", {
+    toast.success(t("factory.killSwitch.finishing"), {
       description: `${n} item${n === 1 ? "" : "s"} in flight; the factory stops once ${n === 1 ? "it finishes" : "they finish"}.`,
     });
   } else if (res.on && mode === "drain") {
-    toast.warning("Factory stopped", { description: "Nothing was in flight." });
+    toast.warning(t("factory.killSwitch.stopped"), { description: "Nothing was in flight." });
   } else if (res.on) {
     const n = res.stoppedSessions.length;
-    toast.warning(global ? "Every factory stopped" : "Factory stopped", {
+    toast.warning(global ? t("factory.killSwitch.allStopped") : t("factory.killSwitch.stopped"), {
       description: `${n} factory session${n === 1 ? "" : "s"} halted.`,
     });
-  } else toast.success(global ? "Factories may run again" : "Factory resumed");
+  } else toast.success(global ? t("factory.killSwitch.mayRunAgain") : "Factory resumed");
 }
 
 /**
@@ -107,6 +113,7 @@ export function KillSwitchButton({
 }) {
   const client = useClient();
   const queryClient = useQueryClient();
+  const { t } = useTranslation();
   const global = scope === "global";
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [limit, setLimit] = useState<string>("none");
@@ -118,7 +125,7 @@ export function KillSwitchButton({
       }),
     onSuccess: (res, req) => {
       void queryClient.invalidateQueries({ queryKey: factoryKeys.all });
-      toastResult(res, global, req.on ? (req.mode ?? "now") : "off");
+      toastResult(t, res, global, req.on ? (req.mode ?? "now") : "off");
     },
     onError: (e) => toast.error("Couldn't change the kill switch", { description: e.message }),
   });
@@ -161,7 +168,7 @@ export function KillSwitchButton({
         disabled={kill.isPending}
         onClick={() => ask("now")}
       >
-        <Power /> Stop every factory
+        <Power /> {t("factory.killSwitch.stopEvery")}
       </Button>
     );
   } else if (drain) {
@@ -181,7 +188,7 @@ export function KillSwitchButton({
           <Play /> Resume
         </Button>
         <Button size={size} variant="destructive" disabled={busy} onClick={() => ask("now")}>
-          <Power /> Stop now
+          <Power /> {t("factory.killSwitch.stopNow")}
         </Button>
       </>
     );
@@ -190,13 +197,13 @@ export function KillSwitchButton({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button size={size} variant="destructive" disabled={kill.isPending}>
-            <Power /> Kill switch <ChevronDown aria-hidden />
+            <Power /> {t("factory.killSwitch.title")} <ChevronDown aria-hidden />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-72">
           <DropdownMenuItem onSelect={() => ask("drain")} data-testid="kill-switch-drain">
             <div>
-              <div className="font-medium">Finish current work, then stop</div>
+              <div className="font-medium">{t("factory.killSwitch.finishCurrent")}</div>
               <div className="text-2xs text-muted-foreground">
                 Nothing new starts; work in flight finishes first.
               </div>
@@ -208,7 +215,7 @@ export function KillSwitchButton({
             data-testid="kill-switch-now"
           >
             <div>
-              <div className="font-medium">Stop now</div>
+              <div className="font-medium">{t("factory.killSwitch.stopNow")}</div>
               <div className="text-2xs text-muted-foreground">
                 Every factory session stops immediately.
               </div>
@@ -253,7 +260,7 @@ export function KillSwitchButton({
               </div>
             )}
             <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogCancel>{t("factory.killSwitch.cancel")}</AlertDialogCancel>
               <AlertDialogAction
                 onClick={() => act(confirm)}
                 variant={confirm === "now" ? "destructive" : "default"}
@@ -261,8 +268,8 @@ export function KillSwitchButton({
                 {confirm === "release"
                   ? "Release"
                   : confirm === "drain"
-                    ? "Finish, then stop"
-                    : "Stop everything"}
+                    ? t("factory.killSwitch.finishThenStop")
+                    : t("factory.killSwitch.stopEverything")}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

@@ -6,6 +6,7 @@ import { useClient } from "@/lib/api";
 import { attachmentGallery } from "@/lib/attachments";
 import { copyWithFeedback } from "@/lib/copy";
 import { foldDigest } from "@/lib/orchestration";
+import { useTranslation } from "@/stores/locale";
 import { DigestDisclosure, WakeLine } from "./digest-fold";
 import { Markdown } from "./markdown";
 import { SenderMessage } from "./sender-message";
@@ -119,6 +120,7 @@ export function AssistantMessage({
   item: ItemOf<"assistant_message">;
   streaming: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="group relative">
       <Markdown streaming={streaming}>{item.text}</Markdown>
@@ -126,9 +128,9 @@ export function AssistantMessage({
         <button
           type="button"
           className="absolute -bottom-5 left-0 flex items-center gap-1 text-3xs text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-foreground touch:opacity-100"
-          onClick={() => void copyWithFeedback(item.text, "Copied message")}
+          onClick={() => void copyWithFeedback(item.text, t("thread.messages.toast.copied"))}
         >
-          <Copy className="size-3" /> Copy
+          <Copy className="size-3" /> {t("thread.messages.copy")}
         </button>
       )}
     </div>

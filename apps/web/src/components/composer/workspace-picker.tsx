@@ -8,6 +8,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { NOT_A_REPO_REASON } from "@/lib/new-session";
+import { useTranslation } from "@/stores/locale";
 import { TRIGGER_CLASS } from "./model-picker/trigger";
 
 /**
@@ -16,27 +17,35 @@ import { TRIGGER_CLASS } from "./model-picker/trigger";
  * reason. Git projects don't show it: their sessions get their own worktree.
  */
 export function WorkspacePicker({ path }: { path: string }) {
+  const { t } = useTranslation();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" className={TRIGGER_CLASS} aria-label="Workspace">
+        <Button
+          variant="ghost"
+          size="sm"
+          className={TRIGGER_CLASS}
+          aria-label={t("composer.workspace.ariaLabel")}
+        >
           <FolderOpen className="size-3.5" />
-          Project folder
+          {t("composer.workspace.projectFolder")}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-80" data-testid="workspace-menu">
-        <DropdownMenuLabel className="text-2xs">Where the new session runs</DropdownMenuLabel>
+        <DropdownMenuLabel className="text-2xs">
+          {t("composer.workspace.heading")}
+        </DropdownMenuLabel>
         <DropdownMenuItem disabled className="items-start py-1.5">
           <GitBranch className="mt-0.5 size-4" />
           <span className="min-w-0 flex-1">
-            <span className="block text-[13px]">New worktree</span>
+            <span className="block text-[13px]">{t("composer.workspace.newWorktree")}</span>
             <span className="block text-2xs text-muted-foreground">{NOT_A_REPO_REASON}</span>
           </span>
         </DropdownMenuItem>
         <DropdownMenuItem className="items-start py-1.5">
           <FolderOpen className="mt-0.5 size-4" />
           <span className="min-w-0 flex-1">
-            <span className="block text-[13px]">Project folder</span>
+            <span className="block text-[13px]">{t("composer.workspace.projectFolder")}</span>
             <span className="block break-all text-2xs text-muted-foreground">{path}</span>
           </span>
           <Check className="mt-0.5 size-3.5" />

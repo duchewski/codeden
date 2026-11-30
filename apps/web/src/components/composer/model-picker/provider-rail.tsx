@@ -3,10 +3,13 @@ import { Fragment, type KeyboardEvent } from "react";
 import { ProviderMark } from "@/components/common/bits";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import type { PickerTab } from "./logic";
 
-function tabLabel(tab: PickerTab): string {
-  if (tab.kind === "favorites") return "Favourites";
+type Translate = ReturnType<typeof useTranslation>["t"];
+
+function tabLabel(tab: PickerTab, t: Translate): string {
+  if (tab.kind === "favorites") return t("composer.providerRail.favourites");
   if (tab.lockedReason) return tab.lockedReason;
   const { availability, provider } = tab;
   if (availability.ready) return provider.displayName;
@@ -77,10 +80,11 @@ export function ProviderRail({
   /** "Refresh models" at the foot of the rail, for the shown tab's provider(s). */
   refresh?: { label: string; busy: boolean; onRefresh: () => void };
 }) {
+  const { t } = useTranslation();
   return (
     <div
       role="toolbar"
-      aria-label="Providers"
+      aria-label={t("composer.providerRail.ariaLabel")}
       aria-orientation="vertical"
       data-picker-rail
       className="flex w-11 shrink-0 flex-col gap-1 overflow-y-auto border-r border-border bg-muted/20 p-1 no-scrollbar"
@@ -90,7 +94,7 @@ export function ProviderRail({
         const selected = tab.id === selectedId;
         const handoff = offersHandoff(tab, onHandoff) ? onHandoff : undefined;
         const locked = Boolean(tab.lockedReason) && !handoff;
-        const label = tabLabel(tab);
+        const label = tabLabel(tab, t);
         return (
           <Fragment key={tab.id}>
             <Tooltip>
@@ -163,7 +167,7 @@ export function ProviderRail({
             </button>
           </TooltipTrigger>
           <TooltipContent side="left" sideOffset={8} className="max-w-60">
-            {refresh.busy ? "Refreshing models…" : refresh.label}
+            {refresh.busy ? t("composer.providerRail.refreshing") : refresh.label}
           </TooltipContent>
         </Tooltip>
       )}

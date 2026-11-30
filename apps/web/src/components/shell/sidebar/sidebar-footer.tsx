@@ -7,6 +7,7 @@ import { isMockMode } from "@/lib/api";
 import { runnerStatusText } from "@/lib/runner-status";
 import { cn } from "@/lib/utils";
 import { useConnectionStore } from "@/stores/connection";
+import { useTranslation } from "@/stores/locale";
 import { resolveTheme, useThemeStore } from "@/stores/theme";
 import { useUiStore } from "@/stores/ui";
 
@@ -39,6 +40,7 @@ function IconButton({
 
 /** Runner status line plus quick actions. `compact` renders a vertical stack for the rail. */
 export function SidebarFooter({ compact = false }: { compact?: boolean }) {
+  const { t } = useTranslation();
   const runner = useConnectionStore((s) => s.runner);
   const socket = useConnectionStore((s) => s.socket);
   const preference = useThemeStore((s) => s.preference);
@@ -70,10 +72,13 @@ export function SidebarFooter({ compact = false }: { compact?: boolean }) {
         </div>
       )}
       {compact && <StatusDot tone={tone} className="mb-1" />}
-      <IconButton label="Keyboard shortcuts" onClick={() => openShortcuts(true)}>
+      <IconButton label={t("shell.shortcuts.title")} onClick={() => openShortcuts(true)}>
         <Keyboard />
       </IconButton>
-      <IconButton label={dark ? "Light theme" : "Dark theme"} onClick={toggleTheme}>
+      <IconButton
+        label={dark ? t("shell.theme.light") : t("shell.theme.dark")}
+        onClick={toggleTheme}
+      >
         {dark ? <Sun /> : <Moon />}
       </IconButton>
       <Tooltip>
@@ -82,7 +87,7 @@ export function SidebarFooter({ compact = false }: { compact?: boolean }) {
             variant="ghost"
             size="icon-sm"
             className="text-muted-foreground"
-            aria-label="Agent configuration"
+            aria-label={t("shell.nav.agents")}
             asChild
           >
             <Link to="/agents">
@@ -90,7 +95,7 @@ export function SidebarFooter({ compact = false }: { compact?: boolean }) {
             </Link>
           </Button>
         </TooltipTrigger>
-        <TooltipContent>Agent configuration</TooltipContent>
+        <TooltipContent>{t("shell.nav.agents")}</TooltipContent>
       </Tooltip>
       <Tooltip>
         <TooltipTrigger asChild>
@@ -98,7 +103,7 @@ export function SidebarFooter({ compact = false }: { compact?: boolean }) {
             variant="ghost"
             size="icon-sm"
             className="text-muted-foreground"
-            aria-label="Settings"
+            aria-label={t("shell.nav.settings")}
             asChild
           >
             <Link to="/settings/$section" params={{ section: "general" }}>
@@ -106,7 +111,7 @@ export function SidebarFooter({ compact = false }: { compact?: boolean }) {
             </Link>
           </Button>
         </TooltipTrigger>
-        <TooltipContent>Settings</TooltipContent>
+        <TooltipContent>{t("shell.nav.settings")}</TooltipContent>
       </Tooltip>
     </div>
   );

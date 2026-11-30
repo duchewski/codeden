@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useClient } from "@/lib/api";
+import { useTranslation } from "@/stores/locale";
 import {
   type EditableHookType,
   emptyHookForm,
@@ -113,6 +114,7 @@ export function HookDialog({
   onSaved: (hooks: HookListResponse) => void;
 }) {
   const client = useClient();
+  const { t } = useTranslation();
   const writable = sources.filter((s) => !s.error);
   const [source, setSource] = useState<HookSource | undefined>(writable[0]);
   const [form, setForm] = useState<HookForm>(emptyHookForm);
@@ -173,13 +175,15 @@ export function HookDialog({
     },
     onSuccess: (res) => {
       toast.success(`Saved the ${form.event} hook`, {
-        description: res.backupPath ? `Backup: ${res.backupPath}` : (res.file ?? undefined),
+        description: res.backupPath
+          ? t("agents.common.backup", { path: res.backupPath })
+          : (res.file ?? undefined),
       });
       setReview(false);
       onOpenChange(false);
       onSaved(res.hooks);
     },
-    onError: (e) => toast.error("Not saved", { description: e.message }),
+    onError: (e) => toast.error(t("agents.editor.notSaved"), { description: e.message }),
   });
 
   const typeInfo = HOOK_TYPE_LABELS[form.type];
@@ -188,7 +192,9 @@ export function HookDialog({
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-xl" data-testid="hook-dialog">
           <DialogHeader>
-            <DialogTitle>{editing ? `Edit ${editing.event} hook` : "Add hook"}</DialogTitle>
+            <DialogTitle>
+              {editing ? `Edit ${editing.event} hook` : t("agents.hooks.add")}
+            </DialogTitle>
             <DialogDescription className="break-all">
               {editing
                 ? editing.file
@@ -225,7 +231,7 @@ export function HookDialog({
               </div>
             )}
             <div className="grid grid-cols-2 gap-3">
-              <Field id="hook-event" label="Event">
+              <Field id="hook-event" label={t("agents.hookDialog.event")}>
                 <Select value={form.event} onValueChange={(event) => set({ event })}>
                   <SelectTrigger id="hook-event" className="w-full font-mono text-xs">
                     <SelectValue />
@@ -241,7 +247,7 @@ export function HookDialog({
               </Field>
               <Field
                 id="hook-matcher"
-                label="Matcher (optional)"
+                label={t("agents.hookDialog.matcher")}
                 hint="Tool name or regex. Empty matches everything; some events ignore it."
               >
                 <Input
@@ -263,14 +269,14 @@ export function HookDialog({
                 }))}
               />
               <div className="w-32">
-                <Field id="hook-timeout" label="Timeout (seconds)">
+                <Field id="hook-timeout" label={t("agents.hookDialog.timeout")}>
                   <NumberField
                     id="hook-timeout"
                     optional
                     min={1}
                     value={form.timeout === "" ? null : Number(form.timeout)}
                     onChange={(t) => set({ timeout: t === null ? "" : String(t) })}
-                    placeholder="Default"
+                    placeholder={t("agents.hookDialog.defaultPlaceholder")}
                     className="font-mono text-xs"
                   />
                 </Field>
@@ -301,10 +307,10 @@ export function HookDialog({
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t("agents.common.cancel")}
             </Button>
             <Button disabled={!valid} onClick={() => void preview()}>
-              Review & save
+              {t("agents.common.reviewAndSave")}
             </Button>
           </DialogFooter>
         </DialogContent>

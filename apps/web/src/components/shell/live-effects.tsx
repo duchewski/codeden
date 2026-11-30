@@ -15,11 +15,12 @@ import { platform } from "@/lib/platform";
 import { snapshotKey, useSnapshot } from "@/lib/queries";
 import { onLiveEvent } from "@/lib/realtime";
 import { startReadAloud } from "@/lib/voice/read-aloud";
+import { t } from "@/stores/locale";
 import { useAttention } from "./use-attention";
 
 const blockingVerb: Partial<Record<InboxItem["kind"], string>> = {
-  approval: "Approval needed",
-  question: "Question from an agent",
+  approval: t("shell.attention.approval"),
+  question: t("shell.attention.question"),
 };
 
 /**

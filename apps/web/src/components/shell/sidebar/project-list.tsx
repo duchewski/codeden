@@ -19,16 +19,12 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useProjectActions } from "@/lib/project-actions";
+import { useTranslation } from "@/stores/locale";
 import { ProjectGroup } from "./project-group";
 import type { GroupPosition } from "./project-menu";
 
 /** Drags move up and down only. */
 const verticalOnly: Modifier = ({ transform }) => ({ ...transform, x: 0 });
-
-const screenReaderInstructions = {
-  draggable:
-    "To reorder, press space or enter, move with the up and down arrow keys, then press space or enter to drop, or escape to cancel.",
-};
 
 function SortableProject({
   project,
@@ -69,24 +65,35 @@ export function SortableProjectGroup({
   /** Group name for screen reader announcements. */
   label: string;
 }) {
+  const { t } = useTranslation();
   const actions = useProjectActions();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
   const ids = projects.map((p) => p.id);
-  const name = (id: UniqueIdentifier) => projects.find((p) => p.id === id)?.name ?? "project";
+  const name = (id: UniqueIdentifier) =>
+    projects.find((p) => p.id === id)?.name ?? t("shell.projects.fallbackName");
   const place = (id: UniqueIdentifier) =>
-    `position ${ids.indexOf(String(id)) + 1} of ${ids.length} in ${label}`;
+    t("shell.projects.position", {
+      position: ids.indexOf(String(id)) + 1,
+      total: ids.length,
+      group: label,
+    });
   const announcements: Announcements = {
-    onDragStart: ({ active }) => `Picked up ${name(active.id)}.`,
+    onDragStart: ({ active }) => t("shell.projects.pickedUp", { name: name(active.id) }),
     onDragOver: ({ active, over }) =>
       over
-        ? `${name(active.id)} is at ${place(over.id)}.`
-        : `${name(active.id)} is outside the list.`,
+        ? t("shell.projects.atPosition", { name: name(active.id), position: place(over.id) })
+        : t("shell.projects.outsideList", { name: name(active.id) }),
     onDragEnd: ({ active, over }) =>
-      over ? `${name(active.id)} dropped at ${place(over.id)}.` : `${name(active.id)} dropped.`,
-    onDragCancel: ({ active }) => `Moving ${name(active.id)} cancelled.`,
+      over
+        ? t("shell.projects.droppedAt", { name: name(active.id), position: place(over.id) })
+        : t("shell.projects.dropped", { name: name(active.id) }),
+    onDragCancel: ({ active }) => t("shell.projects.moveCancelled", { name: name(active.id) }),
+  };
+  const screenReaderInstructions = {
+    draggable: t("shell.projects.reorderInstructions"),
   };
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {

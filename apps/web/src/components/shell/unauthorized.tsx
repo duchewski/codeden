@@ -1,4 +1,5 @@
 import { KeyRound, TerminalSquare } from "lucide-react";
+import { useTranslation } from "@/stores/locale";
 import { Logo } from "./logo";
 
 /**
@@ -6,6 +7,7 @@ import { Logo } from "./logo";
  * the authenticated link the CLI prints and opens (§15), so point the user back to it.
  */
 export function UnauthorizedScreen() {
+  const { t } = useTranslation();
   return (
     <div className="relative flex min-h-dvh items-center justify-center bg-background px-6 text-foreground">
       <div
@@ -14,27 +16,23 @@ export function UnauthorizedScreen() {
       />
       <div className="relative w-full max-w-md text-center" data-testid="unauthorized">
         <Logo className="mx-auto mb-5 size-12" />
-        <h1 className="text-xl font-semibold tracking-tight">
-          Open CodeDen from the terminal link
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          This browser isn't signed in to your local CodeDen server. For your safety the UI only
-          unlocks through the private link CodeDen prints when it starts.
-        </p>
+        <h1 className="text-xl font-semibold tracking-tight">{t("shell.unauthorized.title")}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{t("shell.unauthorized.description")}</p>
         <div className="mt-6 space-y-2 rounded-xl border border-border bg-card p-4 text-left text-[13px]">
           <div className="flex items-start gap-2.5">
             <TerminalSquare className="mt-0.5 size-4 shrink-0 text-primary" />
             <span>
-              Run{" "}
-              <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">npx codeden</code>{" "}
-              again. It finds the running server and opens an authenticated tab.
+              {t("shell.unauthorized.runPrefix")}
+              <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">npx codeden</code>
+              {t("shell.unauthorized.runSuffix")}
             </span>
           </div>
           <div className="flex items-start gap-2.5">
             <KeyRound className="mt-0.5 size-4 shrink-0 text-primary" />
             <span>
-              Or open the link it printed earlier (it ends in{" "}
-              <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">?token=…</code>).
+              {t("shell.unauthorized.linkPrefix")}
+              <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">?token=…</code>
+              {t("shell.unauthorized.linkSuffix")}
             </span>
           </div>
         </div>

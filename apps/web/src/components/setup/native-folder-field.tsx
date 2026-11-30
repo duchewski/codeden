@@ -2,6 +2,7 @@ import { FolderGit2, FolderOpen } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { platform } from "@/lib/platform";
+import { useTranslation } from "@/stores/locale";
 import { FolderBrowser } from "./folder-browser";
 
 /**
@@ -15,13 +16,14 @@ export function NativeFolderField({
   value: string | null;
   onChange: (path: string) => void;
 }) {
+  const { t } = useTranslation();
   const [browse, setBrowse] = useState(false);
   const [picking, setPicking] = useState(false);
   const choose = async () => {
     setPicking(true);
     try {
       const path = await platform.pickFolder({
-        title: "Choose a project folder",
+        title: t("setup.folder.native.choose"),
         defaultPath: value ?? undefined,
       });
       if (path) onChange(path);
@@ -50,11 +52,14 @@ export function NativeFolderField({
               {value}
             </div>
           ) : (
-            <div className="text-[13px] text-muted-foreground">No folder chosen yet</div>
+            <div className="text-[13px] text-muted-foreground">
+              {t("setup.folder.native.noFolder")}
+            </div>
           )}
         </div>
         <Button size="sm" variant="outline" onClick={() => void choose()} disabled={picking}>
-          <FolderOpen /> {value ? "Change..." : "Choose folder..."}
+          <FolderOpen />{" "}
+          {value ? t("setup.folder.native.change") : t("setup.folder.native.chooseButton")}
         </Button>
       </div>
       <Button variant="link" size="xs" className="px-0" onClick={() => setBrowse(true)}>

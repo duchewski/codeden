@@ -19,6 +19,7 @@ import { platform } from "@/lib/platform";
 import { snapshotKey } from "@/lib/queries";
 import { withCreatedProject } from "@/lib/snapshot-reducer";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import { useUiStore } from "@/stores/ui";
 import { FolderBrowser } from "./folder-browser";
 import { NativeFolderField } from "./native-folder-field";
@@ -26,11 +27,12 @@ import { NativeFolderField } from "./native-folder-field";
 /** Pick a local folder (server-side picker) or clone a GitHub repo. Shared by setup and the sidebar. */
 export function ProjectSourcePicker({
   onCreated,
-  submitLabel = "Add project",
+  submitLabel,
 }: {
   onCreated: (projectId: string) => void;
   submitLabel?: string;
 }) {
+  const { t } = useTranslation();
   const client = useClient();
   const queryClient = useQueryClient();
   const [source, setSource] = useState<"folder" | "clone">("folder");
@@ -70,14 +72,14 @@ export function ProjectSourcePicker({
             [
               "folder",
               FolderOpen,
-              "Local folder",
-              "Any folder; GitHub features turn on when it has a GitHub remote.",
+              t("setup.project.source.local"),
+              t("setup.project.source.localHelp"),
             ],
             [
               "clone",
               GitBranch,
-              "Clone from GitHub",
-              "Paste a repository URL and CodeDen clones it.",
+              t("setup.project.source.clone"),
+              t("setup.project.source.cloneHelp"),
             ],
           ] as const
         ).map(([id, Icon, title, desc]) => (
@@ -129,7 +131,11 @@ export function ProjectSourcePicker({
             )
           }
         >
-          {create.isPending ? (source === "clone" ? "Cloning…" : "Adding…") : submitLabel}
+          {create.isPending
+            ? source === "clone"
+              ? t("setup.project.busy.cloning")
+              : t("setup.project.busy.adding")
+            : (submitLabel ?? t("setup.project.submit"))}
         </Button>
       </div>
     </div>
@@ -137,6 +143,7 @@ export function ProjectSourcePicker({
 }
 
 export function AddProjectDialog() {
+  const { t } = useTranslation();
   const open = useUiStore((s) => s.addProjectOpen);
   const setOpen = useUiStore((s) => s.setAddProjectOpen);
   const navigate = useNavigate();
@@ -144,10 +151,8 @@ export function AddProjectDialog() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Add a project</DialogTitle>
-          <DialogDescription>
-            GitHub repos get issues, PRs and evidence. Local folders work too.
-          </DialogDescription>
+          <DialogTitle>{t("setup.project.dialog.title")}</DialogTitle>
+          <DialogDescription>{t("setup.project.dialog.help")}</DialogDescription>
         </DialogHeader>
         <ProjectSourcePicker
           onCreated={(projectId) => {

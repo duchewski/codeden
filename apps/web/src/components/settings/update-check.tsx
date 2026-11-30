@@ -4,6 +4,7 @@ import { canUpdate } from "@/components/shell/update-banner";
 import { Button } from "@/components/ui/button";
 import { useClient } from "@/lib/api";
 import { updatesKey, useUpdateActions, useUpdates } from "@/lib/updates";
+import { useTranslation } from "@/stores/locale";
 
 /**
  * About (§16): the running version against the latest on npm with "Check now" and "Update
@@ -12,6 +13,7 @@ import { updatesKey, useUpdateActions, useUpdates } from "@/lib/updates";
 export function UpdateCheck() {
   const client = useClient();
   const queryClient = useQueryClient();
+  const { t } = useTranslation();
   const { data } = useUpdates();
   const actions = useUpdateActions();
   const refresh = useMutation({
@@ -21,17 +23,21 @@ export function UpdateCheck() {
   if (!data) return null;
   const busy = data.state === "installing" || data.state === "restarting";
   let text: string;
-  if (!data.enabled) text = "Update checks are off (Settings > General).";
-  else if (data.state === "installing") text = `Installing ${data.target}...`;
-  else if (data.state === "restarting") text = `Restarting into ${data.target}...`;
-  else if (data.state === "installed") text = `Version ${data.target} is installed.`;
-  else if (data.updateAvailable) text = `Version ${data.latest} is available.`;
-  else if (data.error) text = `Couldn't check for updates: ${data.error}`;
-  else if (data.latest) text = "You're on the latest version.";
-  else text = "Not checked yet.";
+  if (!data.enabled) text = t("settings.updates.check.disabled");
+  else if (data.state === "installing")
+    text = t("settings.updates.check.installing", { version: data.target ?? "" });
+  else if (data.state === "restarting")
+    text = t("settings.updates.check.restarting", { version: data.target ?? "" });
+  else if (data.state === "installed")
+    text = t("settings.updates.check.installed", { version: data.target ?? "" });
+  else if (data.updateAvailable)
+    text = t("settings.updates.check.available", { version: data.latest ?? "" });
+  else if (data.error) text = t("settings.updates.check.checkError", { error: data.error });
+  else if (data.latest) text = t("settings.updates.check.latest");
+  else text = t("settings.updates.check.notChecked");
   const rollbackLabel = data.rollbackTo
-    ? `Roll back to ${data.rollbackTo}`
-    : "Roll back to the previous version";
+    ? t("settings.updates.check.rollbackTo", { version: data.rollbackTo })
+    : t("settings.updates.check.rollbackPrevious");
   const showInstall = data.updateAvailable && canUpdate(data) && data.state === "idle";
 
   return (
@@ -45,7 +51,7 @@ export function UpdateCheck() {
           <div className="flex flex-wrap items-center gap-2">
             {showInstall && (
               <Button size="xs" onClick={() => actions.install.mutate()} disabled={busy}>
-                Update now
+                {t("common.updateNow")}
               </Button>
             )}
             {data.enabled && (
@@ -55,7 +61,8 @@ export function UpdateCheck() {
                 onClick={() => refresh.mutate()}
                 disabled={refresh.isPending}
               >
-                <RefreshCw className={refresh.isPending ? "animate-spin" : undefined} /> Check now
+                <RefreshCw className={refresh.isPending ? "animate-spin" : undefined} />{" "}
+                {t("settings.updates.check.checkNow")}
               </Button>
             )}
           </div>
@@ -63,23 +70,28 @@ export function UpdateCheck() {
       </div>
       {data.source === "source" ? (
         <p className="text-muted-foreground">
-          You're running from source: pull and rebuild to update (
-          <code className="font-mono">git pull && pnpm install && pnpm build</code>).
+          {t("settings.updates.check.sourceHelp", {
+            command: "git pull && pnpm install && pnpm build",
+          })}
         </p>
       ) : (
         data.installed.length > 0 && (
           <p className="text-muted-foreground" data-testid="installed-versions">
-            Installed:{" "}
+            {t("settings.updates.check.installedLabel")}
             {data.installed
               .map(
-                (v) => `${v.version}${v.current ? " (current)" : ""}${v.valid ? "" : " (broken)"}`,
+                (v) =>
+                  `${v.version}${v.current ? t("settings.updates.check.currentSuffix") : ""}${v.valid ? "" : t("settings.updates.check.brokenSuffix")}`,
               )
               .join(", ")}
           </p>
         )
       )}
       {data.state === "failed" && data.installError && (
-        <p className="text-status-failed">Last update failed: {data.installError}</p>
+        <p className="text-status-failed">
+          {t("settings.updates.check.lastFailed")}
+          {data.installError}
+        </p>
       )}
       {data.warning && <p className="text-status-failed">{data.warning}</p>}
       {data.canRollback && (

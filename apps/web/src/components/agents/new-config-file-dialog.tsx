@@ -15,6 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useClient } from "@/lib/api";
+import { useTranslation } from "@/stores/locale";
 import {
   CONFIG_NAME,
   type NewConfigKind,
@@ -37,6 +38,7 @@ export function NewConfigFileDialog({
   onCreated: (file: AgentConfigFileContent) => void;
 }) {
   const client = useClient();
+  const { t } = useTranslation();
   const [provider, setProvider] = useState<AgentConfigProvider>("claude");
   const [scope, setScope] = useState<"user" | "project">(projectId ? "project" : "user");
   const [name, setName] = useState("");
@@ -68,7 +70,9 @@ export function NewConfigFileDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>New {noun}</DialogTitle>
+          <DialogTitle>
+            {t(kind === "skill" ? "agents.config.newSkill" : "agents.config.newSubagent")}
+          </DialogTitle>
           <DialogDescription>
             Written to the provider's own folder, so the CLI picks it up too.
           </DialogDescription>
@@ -87,13 +91,15 @@ export function NewConfigFileDialog({
               value={scope}
               onChange={setScope}
               options={[
-                { value: "user", label: "Everywhere (user)" },
-                ...(projectId ? [{ value: "project" as const, label: "This project" }] : []),
+                { value: "user", label: t("agents.newConfig.scope.user") },
+                ...(projectId
+                  ? [{ value: "project" as const, label: t("agents.newConfig.scope.project") }]
+                  : []),
               ]}
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="new-config-name">Name</Label>
+            <Label htmlFor="new-config-name">{t("agents.newConfig.name")}</Label>
             <Input
               id="new-config-name"
               value={name}
@@ -103,12 +109,12 @@ export function NewConfigFileDialog({
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="new-config-desc">Description</Label>
+            <Label htmlFor="new-config-desc">{t("agents.newConfig.descriptionLabel")}</Label>
             <Input
               id="new-config-desc"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="When the agent should use it"
+              placeholder={t("agents.newConfig.descPlaceholder")}
             />
           </div>
           <p className="font-mono text-3xs break-all text-muted-foreground">
@@ -118,10 +124,10 @@ export function NewConfigFileDialog({
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("agents.common.cancel")}
           </Button>
           <Button disabled={!valid || create.isPending} onClick={() => create.mutate()}>
-            {create.isPending ? "Creating…" : `Create ${noun}`}
+            {create.isPending ? t("agents.newConfig.creating") : `Create ${noun}`}
           </Button>
         </DialogFooter>
       </DialogContent>

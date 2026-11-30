@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 
 /** A unified patch from the server, one coloured line per row. */
 export function PatchView({ patch }: { patch: string }) {
@@ -68,6 +69,7 @@ export function PatchDialog({
   /** A line above the diff saying what the change means. */
   note?: ReactNode;
 }) {
+  const { t } = useTranslation();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-3xl" data-testid="patch-dialog">
@@ -79,7 +81,7 @@ export function PatchDialog({
               <span className="ml-2 font-sans">
                 <span className="text-status-done">+{diff.additions}</span>{" "}
                 <span className="text-status-failed">−{diff.deletions}</span>
-                {!diff.exists && " · new file"}
+                {!diff.exists && ` · ${t("agents.editor.newFileBadge")}`}
               </span>
             )}
           </DialogDescription>
@@ -110,7 +112,7 @@ export function PatchDialog({
               Keep editing
             </Button>
             <Button onClick={onConfirm} disabled={saving || !diff?.changed}>
-              {saving ? "Saving…" : confirmLabel}
+              {saving ? t("agents.common.saving") : confirmLabel}
             </Button>
           </div>
         </DialogFooter>

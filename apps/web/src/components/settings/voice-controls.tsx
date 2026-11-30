@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { formatCombo, leavesTypingAlone } from "@/lib/shortcuts";
+import { useTranslation } from "@/stores/locale";
 import { SettingRow, useSettings } from "./settings-ui";
 
 /** A combo from a key event, e.g. `mod+shift+space` (modifier-only presses return null). */
@@ -26,23 +27,27 @@ export function ShortcutRecorder({
   value: string | null;
   onChange: (v: string | null) => void;
 }) {
+  const { t } = useTranslation();
   // `needsModifier` after a key on its own (Space, a letter, Enter): it would take that key over
   // in every text field, so the recorder asks for Ctrl/⌘ or Alt with it.
   const [recording, setRecording] = useState<false | "keys" | "needsModifier">(false);
   const label =
     recording === "keys"
-      ? "Press keys…"
+      ? t("settings.voice.shortcut.pressKeys")
       : recording === "needsModifier"
-        ? `Add ${formatCombo("mod")} or ${formatCombo("alt")}…`
+        ? t("settings.voice.shortcut.needsModifier", {
+            mod: formatCombo("mod"),
+            alt: formatCombo("alt"),
+          })
         : value
           ? formatCombo(value)
-          : "Not set";
+          : t("voiceControls.notSet");
   return (
     <div className="flex items-center gap-2">
       <Button
         size="sm"
         variant="outline"
-        aria-label="Push-to-talk shortcut"
+        aria-label={t("voiceControls.pushToTalk")}
         className="min-w-36 font-mono text-xs"
         onClick={() => setRecording("keys")}
         onBlur={() => setRecording(false)}
@@ -63,7 +68,7 @@ export function ShortcutRecorder({
         <Button
           size="icon-sm"
           variant="ghost"
-          aria-label="Clear push-to-talk"
+          aria-label={t("voiceControls.clearPushToTalk")}
           onClick={() => onChange(null)}
         >
           <X />
@@ -74,15 +79,16 @@ export function ShortcutRecorder({
 }
 
 export function QuietHoursRow() {
+  const { t } = useTranslation();
   const { settings, update } = useSettings();
   const quiet = settings.voice.readAloud.quietHours;
   const set = (patch: { start?: string; end?: string }) =>
     quiet && update({ voice: { readAloud: { quietHours: { ...quiet, ...patch } } } });
   return (
-    <SettingRow label="Quiet hours" help="Nothing is spoken in this window.">
+    <SettingRow label={t("voiceControls.quietHours")} help={t("voiceControls.quietHoursHelp")}>
       <div className="flex items-center gap-2">
         <Switch
-          aria-label="Quiet hours"
+          aria-label={t("voiceControls.quietHours")}
           checked={quiet !== null}
           onCheckedChange={(on) =>
             update({
@@ -92,16 +98,16 @@ export function QuietHoursRow() {
         />
         <Input
           type="time"
-          aria-label="Quiet hours start"
+          aria-label={t("voiceControls.quietStart")}
           disabled={!quiet}
           value={quiet?.start ?? "22:00"}
           onChange={(e) => set({ start: e.target.value })}
           className="h-8 w-24 text-xs"
         />
-        <span className="text-2xs text-muted-foreground">to</span>
+        <span className="text-2xs text-muted-foreground">{t("common.to")}</span>
         <Input
           type="time"
-          aria-label="Quiet hours end"
+          aria-label={t("voiceControls.quietEnd")}
           disabled={!quiet}
           value={quiet?.end ?? "07:00"}
           onChange={(e) => set({ end: e.target.value })}

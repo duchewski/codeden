@@ -9,14 +9,9 @@ import { useClient } from "@/lib/api";
 import { copyWithFeedback } from "@/lib/copy";
 import { ago } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { t, useTranslation } from "@/stores/locale";
 import { NETWORK_KEY, NetworkPassword } from "./network-password";
 import { SettingRow, SettingsSection } from "./settings-ui";
-
-const KIND_LABEL: Record<NetworkAddress["kind"], string> = {
-  local: "This computer",
-  lan: "Local network",
-  vpn: "VPN",
-};
 
 /** "iPhone · Safari" from a user agent; good enough to tell your devices apart. */
 export function deviceName(userAgent: string): string {
@@ -35,7 +30,7 @@ export function deviceName(userAgent: string): string {
             ? "Windows"
             : ua.includes("linux")
               ? "Linux"
-              : "Device";
+              : t("network.device.unknown");
   const browser = ua.includes("edg/")
     ? "Edge"
     : ua.includes("firefox") || ua.includes("fxios")
@@ -49,6 +44,12 @@ export function deviceName(userAgent: string): string {
 }
 
 function AddressCard({ address, live }: { address: NetworkAddress; live: boolean }) {
+  const { t } = useTranslation();
+  const KIND_LABEL: Record<NetworkAddress["kind"], string> = {
+    local: t("network.kind.local"),
+    lan: t("network.kind.lan"),
+    vpn: t("network.kind.vpn"),
+  };
   const scannable = address.kind !== "local";
   return (
     <div
@@ -67,20 +68,20 @@ function AddressCard({ address, live }: { address: NetworkAddress; live: boolean
         <button
           type="button"
           className="mt-1 flex max-w-full items-center gap-1.5 font-mono text-[12.5px] text-muted-foreground hover:text-foreground pointer-coarse:min-h-10"
-          onClick={() => void copyWithFeedback(address.url, "Address copied")}
-          title="Copy address"
+          onClick={() => void copyWithFeedback(address.url, t("network.addresses.copied"))}
+          title={t("network.addresses.copy_title")}
         >
           <span className="truncate">{address.url}</span>
           <Copy className="size-3 shrink-0" />
         </button>
         {address.kind === "local" && (
-          <p className="mt-1 text-2xs text-muted-foreground">Only works on this computer.</p>
+          <p className="mt-1 text-2xs text-muted-foreground">{t("network.addresses.local_only")}</p>
         )}
       </div>
       {scannable && (
         <QrCode
           value={address.url}
-          label={`QR code for ${address.url}`}
+          label={t("network.addresses.qr_label", { url: address.url })}
           className="size-28 shrink-0 p-1 sm:size-32"
         />
       )}
@@ -97,6 +98,7 @@ function DeviceRow({
   onSignOut: () => void;
   pending: boolean;
 }) {
+  const { t } = useTranslation();
   const mobile = /iphone|ipad|android/i.test(device.label);
   const Icon = mobile ? Smartphone : Monitor;
   return (
@@ -105,16 +107,22 @@ function DeviceRow({
       <div className="min-w-0 flex-1">
         <div className="truncate text-[13.5px] font-medium" title={device.label}>
           {deviceName(device.label)}
-          {device.current && <span className="ml-2 text-2xs text-primary">This device</span>}
+          {device.current && (
+            <span className="ml-2 text-2xs text-primary">{t("network.devices.this_device")}</span>
+          )}
         </div>
         <div className="truncate text-2xs text-muted-foreground">
-          {device.address ?? "Unknown address"}
-          {device.addressViaProxy && device.address ? " (reported by proxy)" : ""} · seen{" "}
-          {ago(device.lastSeenAt)} · signed in {ago(device.createdAt)}
+          {device.address ?? t("network.devices.unknown_address")}
+          {device.addressViaProxy && device.address ? t("network.devices.reported_by_proxy") : ""}
+          {" · "}
+          {t("network.devices.seen")}
+          {ago(device.lastSeenAt)}
+          {t("network.devices.signed_in")}
+          {ago(device.createdAt)}
         </div>
       </div>
       <Button size="sm" variant="outline" onClick={onSignOut} disabled={pending}>
-        <LogOut /> Sign out
+        <LogOut /> {t("network.devices.sign_out")}
       </Button>
     </div>
   );
@@ -125,6 +133,7 @@ function DeviceRow({
  * or over your own VPN. Changing it is for this computer only; remote devices see it read-only.
  */
 export function NetworkSettings() {
+  const { t } = useTranslation();
   const client = useClient();
   const queryClient = useQueryClient();
   const { data: status, error } = useQuery({
@@ -137,28 +146,26 @@ export function NetworkSettings() {
     mutationFn: (enabled: boolean) => client.network.setEnabled(enabled),
     onSuccess: (next) => {
       apply(next);
-      toast.success(next.enabled ? "Network access is on" : "Network access is off");
+      toast.success(next.enabled ? t("network.toggle.on_toast") : t("network.toggle.off_toast"));
     },
-    onError: (e) => toast.error("Network access not changed", { description: e.message }),
+    onError: (e) => toast.error(t("network.toggle.error"), { description: e.message }),
   });
   const loopback = useMutation({
     mutationFn: (loopbackOnly: boolean) => client.network.setLoopbackOnly(loopbackOnly),
     onSuccess: apply,
-    onError: (e) => toast.error("Network access not changed", { description: e.message }),
+    onError: (e) => toast.error(t("network.toggle.error"), { description: e.message }),
   });
   const signOut = useMutation({
     mutationFn: (id: string | null) =>
       id ? client.network.signOutDevice(id) : client.network.signOutAll(),
     onSuccess: apply,
-    onError: (e) => toast.error("Not signed out", { description: e.message }),
+    onError: (e) => toast.error(t("network.devices.sign_out_error"), { description: e.message }),
   });
 
   if (error) {
     return (
-      <SettingsSection title="Network access">
-        <p className="p-4 text-[13px] text-muted-foreground">
-          This CodeDen server doesn't offer network access yet. Update CodeDen to use it.
-        </p>
+      <SettingsSection title={t("network.section.title")}>
+        <p className="p-4 text-[13px] text-muted-foreground">{t("network.unsupported")}</p>
       </SettingsSection>
     );
   }
@@ -169,23 +176,23 @@ export function NetworkSettings() {
   return (
     <div data-testid="network-settings">
       <SettingsSection
-        title="Network access"
-        description="Open CodeDen from your phone or tablet on the same Wi-Fi, or from anywhere over your own VPN such as Tailscale. Off by default."
+        title={t("network.section.title")}
+        description={t("network.section.description")}
       >
         <SettingRow
-          label="Allow network access"
+          label={t("network.allow.label")}
           help={
             remote
-              ? "Change this on the computer running CodeDen."
+              ? t("network.remote_help")
               : status.enabled
-                ? "Devices on your network can open CodeDen after signing in with the password."
+                ? t("network.allow.help_on")
                 : status.passwordSet
-                  ? "CodeDen only answers on this computer (127.0.0.1)."
-                  : "Set a password below first."
+                  ? t("network.allow.help_local")
+                  : t("network.allow.help_no_password")
           }
         >
           <Switch
-            aria-label="Allow network access"
+            aria-label={t("network.allow.label")}
             data-testid="network-toggle"
             checked={status.enabled}
             disabled={remote || !status.passwordSet || toggle.isPending || loopback.isPending}
@@ -193,15 +200,11 @@ export function NetworkSettings() {
           />
         </SettingRow>
         <SettingRow
-          label="Listen on this computer only"
-          help={
-            remote
-              ? "Change this on the computer running CodeDen."
-              : "Keep CodeDen on 127.0.0.1 while access is on, so a proxy on this computer (Tailscale Serve) is the only way in."
-          }
+          label={t("network.loopback.label")}
+          help={remote ? t("network.remote_help") : t("network.loopback.help")}
         >
           <Switch
-            aria-label="Listen on this computer only"
+            aria-label={t("network.loopback.label")}
             data-testid="network-loopback-only"
             checked={status.loopbackOnly}
             disabled={remote || loopback.isPending || toggle.isPending}
@@ -210,12 +213,12 @@ export function NetworkSettings() {
         </SettingRow>
         {!remote && (
           <SettingRow
-            label="Password"
+            label={t("network.password.label")}
             stacked
             help={
               status.passwordSetAt
-                ? `Set ${ago(status.passwordSetAt)}. Phones and tablets sign in with it once.`
-                : "Phones and tablets sign in with it once. CodeDen stores only a scrambled copy."
+                ? t("network.password.help_set", { when: ago(status.passwordSetAt) })
+                : t("network.password.help_unset")
             }
           >
             <NetworkPassword passwordSet={status.passwordSet} />
@@ -224,11 +227,9 @@ export function NetworkSettings() {
       </SettingsSection>
 
       <SettingsSection
-        title="Addresses"
+        title={t("network.addresses.title")}
         description={
-          status.enabled
-            ? "Scan a code with your phone's camera, or type the address into its browser."
-            : "Where CodeDen will answer once network access is on."
+          status.enabled ? t("network.addresses.help_on") : t("network.addresses.help_off")
         }
       >
         {addresses.map((a) => (
@@ -236,25 +237,23 @@ export function NetworkSettings() {
         ))}
         {status.candidates.length === 1 && (
           <p className="flex items-center gap-2 px-4 py-3 text-2xs text-muted-foreground">
-            <Wifi className="size-3.5" /> This computer isn't on a network right now.
+            <Wifi className="size-3.5" /> {t("network.addresses.no_network")}
           </p>
         )}
         <p className="px-4 py-3 text-2xs leading-relaxed text-muted-foreground">
-          Away from home, use your own VPN (Tailscale, WireGuard): its address shows up here and
-          needs nothing else. These are plain http addresses, so phones won't allow notifications or
-          the microphone on them. Tip: open CodeDen on your phone and use Add to Home Screen.
+          {t("network.addresses.footnote")}
         </p>
       </SettingsSection>
 
       <SettingsSection
-        title="Trusted origins"
-        description="HTTPS addresses of a reverse proxy on this computer, such as Tailscale Serve. Phones get notifications and dictation there."
+        title={t("network.trusted.title")}
+        description={t("network.trusted.description")}
       >
         {status.trustedOrigins.length === 0 ? (
           <p className="px-4 py-3.5 text-[13px] text-muted-foreground">
-            None. Add one with{" "}
-            <code className="font-mono">codeden network origin add https://&lt;host&gt;</code> on
-            this computer.
+            {t("network.trusted.empty", {
+              command: "codeden network origin add https://<host>",
+            })}
           </p>
         ) : (
           status.trustedOrigins.map((origin) => (
@@ -270,11 +269,13 @@ export function NetworkSettings() {
       </SettingsSection>
 
       <SettingsSection
-        title="Signed-in devices"
-        description="Each device stays signed in for 90 days, or until you sign it out."
+        title={t("network.devices.title")}
+        description={t("network.devices.description")}
       >
         {status.devices.length === 0 ? (
-          <p className="px-4 py-3.5 text-[13px] text-muted-foreground">No devices signed in.</p>
+          <p className="px-4 py-3.5 text-[13px] text-muted-foreground">
+            {t("network.devices.empty")}
+          </p>
         ) : (
           <>
             {status.devices.map((d) => (
@@ -292,7 +293,7 @@ export function NetworkSettings() {
                 onClick={() => signOut.mutate(null)}
                 disabled={signOut.isPending}
               >
-                <LogOut /> Sign out all
+                <LogOut /> {t("network.devices.sign_out_all")}
               </Button>
             </div>
           </>

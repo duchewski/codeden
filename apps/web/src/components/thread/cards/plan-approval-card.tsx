@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useClient } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import { Markdown } from "../markdown";
 
 type Answer = { decision: "allow_once" | "deny"; message?: string };
@@ -27,6 +28,7 @@ export function PlanApprovalCard({
   compact?: boolean;
   plan?: string;
 }) {
+  const { t } = useTranslation();
   const client = useClient();
   /** Feedback being written for "Keep planning"; null while the box is closed. */
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -68,11 +70,11 @@ export function PlanApprovalCard({
       <div className="flex items-center gap-2 border-b border-primary/15 bg-primary/[0.07] px-3.5 py-2">
         <ClipboardCheck className="size-4 text-primary" />
         <span className="text-2xs font-semibold tracking-wider text-primary uppercase">
-          Plan ready
+          {t("thread.planApproval.ready")}
         </span>
       </div>
       <div className="space-y-2.5 px-3.5 py-3 wrap-break-word">
-        <p className="text-[14px] font-medium">Start implementing this plan?</p>
+        <p className="text-[14px] font-medium">{t("thread.planApproval.question")}</p>
         {!compact && (
           <p className="text-[13px] leading-relaxed text-muted-foreground">
             Approve to let the agent make the changes with this session's permissions, or keep it
@@ -108,16 +110,16 @@ export function PlanApprovalCard({
                 disabled={busy}
                 onClick={() => decide.mutate({ decision: "allow_once" })}
               >
-                <Check /> Approve plan
+                <Check /> {t("thread.planApproval.approve")}
               </Button>
               <Button size="sm" variant="outline" disabled={busy} onClick={() => setFeedback("")}>
-                <PencilLine /> Keep planning
+                <PencilLine /> {t("thread.planApproval.keepPlanning")}
               </Button>
             </>
           ) : (
             <>
               <Button size="sm" disabled={busy} onClick={keepPlanning}>
-                <PencilLine /> Keep planning
+                <PencilLine /> {t("thread.planApproval.keepPlanning")}
               </Button>
               <Button
                 size="sm"
@@ -126,7 +128,7 @@ export function PlanApprovalCard({
                 className="text-muted-foreground"
                 onClick={() => setFeedback(null)}
               >
-                Cancel
+                {t("thread.planApproval.cancel")}
               </Button>
             </>
           )}

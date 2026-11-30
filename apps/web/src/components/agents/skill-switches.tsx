@@ -10,6 +10,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { useClient } from "@/lib/api";
+import { useTranslation } from "@/stores/locale";
 import { fileKey, type RowAddon } from "./config-files-view";
 import { PatchDialog } from "./patch-dialog";
 import { SWITCH_SCOPE_NOTE, skillStateLabel, skillStateTitle } from "./skill-state";
@@ -29,6 +30,7 @@ interface Pending {
  */
 export function useSkillSwitches(projectId: string | null) {
   const client = useClient();
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const queryKey = ["agent-config-skills", projectId];
   const list = useQuery({ queryKey, queryFn: () => client.agentConfig.listSkills(projectId) });
@@ -68,10 +70,12 @@ export function useSkillSwitches(projectId: string | null) {
       for (const key of SESSION_SKILL_QUERIES)
         void queryClient.invalidateQueries({ queryKey: key });
       toast.success(`Switched ${p.req.enabled ? "on" : "off"} ${p.skill.name}`, {
-        description: res.backupPath ? `Backup: ${res.backupPath}` : (res.file ?? undefined),
+        description: res.backupPath
+          ? t("agents.common.backup", { path: res.backupPath })
+          : (res.file ?? undefined),
       });
     },
-    onError: (e) => toast.error("Not changed", { description: e.message }),
+    onError: (e) => toast.error(t("agents.common.notChanged"), { description: e.message }),
   });
 
   /** The switch, chip and dimming for a skill row; nothing for files that aren't listed skills. */

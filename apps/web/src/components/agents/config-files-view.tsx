@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useClient } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useViewport } from "@/lib/viewport";
+import { useTranslation } from "@/stores/locale";
 import { ConfigFileEditor } from "./config-file-editor";
 import type { NewConfigKind } from "./config-templates";
 import { NewConfigFileDialog } from "./new-config-file-dialog";
@@ -18,7 +19,6 @@ const PROVIDERS = [
 ] as const;
 const scopeOrder = { user: 0, project: 1, local: 2 };
 const scopeTone = { user: "text-chart-2", project: "text-primary", local: "text-chart-4" };
-const scopeLabel = { user: "user", project: "project", local: "local" };
 
 export const fileKey = (f: Pick<AgentConfigFile, "root" | "projectId" | "path">) =>
   `${f.root}:${f.projectId ?? ""}:${f.path}`;
@@ -67,6 +67,7 @@ export function ConfigFilesView({
   onFilesChanged?: () => void;
 }) {
   const files = useAgentConfigFiles(projectId);
+  const { t } = useTranslation();
   const changed = () => {
     void files.refetch();
     onFilesChanged?.();
@@ -106,7 +107,8 @@ export function ConfigFilesView({
               className="w-full"
               onClick={() => setCreating(true)}
             >
-              <Plus /> New {create === "skill" ? "skill" : "subagent"}
+              <Plus />{" "}
+              {create === "skill" ? t("agents.config.newSkill") : t("agents.config.newSubagent")}
             </Button>
           </div>
         )}
@@ -146,7 +148,7 @@ export function ConfigFilesView({
           )}
           {files.data?.autoMemoryDir && kinds.includes("auto_memory") && (
             <p className="mt-2 flex items-start gap-1.5 px-2 text-3xs break-all text-muted-foreground/80">
-              <FolderOpen className="mt-px size-3 shrink-0" /> Auto memory:{" "}
+              <FolderOpen className="mt-px size-3 shrink-0" /> {t("agents.config.autoMemory")}
               {files.data.autoMemoryDir}
             </p>
           )}
@@ -163,7 +165,7 @@ export function ConfigFilesView({
         />
       ) : (
         <div hidden={!showFile} className="flex flex-1 items-center justify-center">
-          <EmptyState icon={<FileText />} title="Nothing selected">
+          <EmptyState icon={<FileText />} title={t("agents.config.nothingSelected")}>
             {emptyText}
           </EmptyState>
         </div>
@@ -195,6 +197,12 @@ function FileRow({
   onSelect: () => void;
   addon?: RowAddon;
 }) {
+  const { t } = useTranslation();
+  const scopeLabel = {
+    user: t("agents.config.scope.user"),
+    project: t("agents.config.scope.project"),
+    local: t("agents.config.scope.local"),
+  };
   const label = f.kind === "skill" || f.kind === "subagent" ? f.name : f.path;
   return (
     <div
@@ -225,8 +233,12 @@ function FileRow({
         </span>
         <span className="mt-0.5 flex shrink-0 flex-col items-end gap-0.5 text-3xs">
           <span className={scopeTone[f.scope]}>{scopeLabel[f.scope]}</span>
-          {f.onDemand && <span className="text-muted-foreground">on demand</span>}
-          {f.kind === "auto_memory" && <span className="text-muted-foreground">auto</span>}
+          {f.onDemand && (
+            <span className="text-muted-foreground">{t("agents.config.onDemand")}</span>
+          )}
+          {f.kind === "auto_memory" && (
+            <span className="text-muted-foreground">{t("agents.config.auto")}</span>
+          )}
           {addon?.chip}
         </span>
       </button>

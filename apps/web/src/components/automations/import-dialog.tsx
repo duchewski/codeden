@@ -23,24 +23,50 @@ import { Textarea } from "@/components/ui/textarea";
 import { useClient } from "@/lib/api";
 import { automationKeys } from "@/lib/automations";
 import { cn } from "@/lib/utils";
+import { t as translate, useLocaleStore, useTranslation } from "@/stores/locale";
 import { Segmented } from "./form-bits";
 import { describeTrigger } from "./meta";
+
+/** Translate in helpers that live outside the component tree. */
+const tr = (key: string, values?: Record<string, string | number>) =>
+  translate(key, useLocaleStore.getState().locale, values);
+
+/** Render the `backticks` in a translated sentence as inline code. */
+function inlineCode(text: string) {
+  return text
+    .split(/(`[^`]+`)/)
+    .map((part) =>
+      part.startsWith("`") && part.endsWith("`") ? (
+        <code key={part}>{part.slice(1, -1)}</code>
+      ) : (
+        part
+      ),
+    );
+}
 
 /** Read picked files into an import source: `.zip` as base64, anything else as text. */
 export async function readImportFiles(files: File[]): Promise<AutomationImportSource> {
   const zip = files.find((f) => /\.zip$/i.test(f.name));
   const texts = files.filter((f) => !/\.zip$/i.test(f.name));
   if (files.filter((f) => /\.zip$/i.test(f.name)).length > 1) {
-    throw new Error("Pick one .zip at a time");
+    throw new Error(tr("automationsMore.import.error.oneZip"));
   }
   if (texts.length > AUTOMATION_IMPORT_LIMITS.maxFiles) {
-    throw new Error(`At most ${AUTOMATION_IMPORT_LIMITS.maxFiles} files at once`);
+    throw new Error(
+      tr("automationsMore.import.error.maxFiles", { n: AUTOMATION_IMPORT_LIMITS.maxFiles }),
+    );
   }
   for (const f of texts) {
-    if (f.size > AUTOMATION_IMPORT_LIMITS.maxFileChars) throw new Error(`${f.name} is too large`);
+    if (f.size > AUTOMATION_IMPORT_LIMITS.maxFileChars)
+      throw new Error(tr("automationsMore.import.error.fileTooLarge", { name: f.name }));
   }
   if (zip && zip.size > AUTOMATION_IMPORT_LIMITS.maxZipBytes) {
-    throw new Error(`${zip.name} is larger than ${AUTOMATION_IMPORT_LIMITS.maxZipBytes / 1024} KB`);
+    throw new Error(
+      tr("automationsMore.import.error.zipTooLarge", {
+        name: zip.name,
+        kb: AUTOMATION_IMPORT_LIMITS.maxZipBytes / 1024,
+      }),
+    );
   }
   const source: AutomationImportSource = {};
   if (texts.length) {
@@ -63,9 +89,13 @@ export async function readImportFiles(files: File[]): Promise<AutomationImportSo
 function agentLine(item: AutomationImportPreviewItem): string {
   const a = item.automation?.action;
   if (!a) return "";
-  if (a.type === "message_pm") return "Messages the PM";
-  if (a.type === "triage") return "PM triage";
-  return [a.provider ?? "Default agent", a.model, a.effort && `${a.effort} effort`]
+  if (a.type === "message_pm") return tr("automationsMore.import.agent.pm");
+  if (a.type === "triage") return tr("automationsMore.import.agent.triage");
+  return [
+    a.provider ?? tr("automationsMore.import.agent.default"),
+    a.model,
+    a.effort && `${a.effort} effort`,
+  ]
     .filter(Boolean)
     .join(" · ");
 }
@@ -79,6 +109,7 @@ function PreviewRow({
   checked: boolean;
   onCheck: (v: boolean) => void;
 }) {
+  const { t, locale } = useTranslation();
   const a = item.automation;
   const action = a?.action;
   const level = action?.type === "start_session" ? (action.autonomy ?? "auto") : null;
@@ -102,7 +133,9 @@ function PreviewRow({
         checked={checked}
         disabled={!a}
         onChange={(e) => onCheck(e.target.checked)}
-        aria-label={`Import ${a?.name ?? item.fileName}`}
+        aria-label={t("automationsMore.import.row.importAria", {
+          name: a?.name ?? item.fileName,
+        })}
       />
       <span className="min-w-0 flex-1 space-y-1">
         <span className="flex flex-wrap items-center gap-2">
@@ -112,7 +145,7 @@ function PreviewRow({
         {a ? (
           <>
             <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-muted-foreground">
-              <span>{describeTrigger(a.trigger)}</span>
+              <span>{describeTrigger(a.trigger, locale)}</span>
               <span>{agentLine(item)}</span>
               {level && (
                 <span className="flex items-center gap-1">
@@ -132,8 +165,7 @@ function PreviewRow({
             {item.fullPermissions && (
               <span className="flex items-start gap-1.5 text-2xs text-status-waiting">
                 <AlertTriangle className="mt-px size-3.5 shrink-0" />
-                Full permissions: it never asks before acting. Check the prompt before you switch it
-                on.
+                {t("automationsMore.import.row.fullPermissions")}
               </span>
             )}
           </>
@@ -160,6 +192,7 @@ function linkUrl(input: string): string {
 export function ImportDialog({ projectId }: { projectId: string }) {
   const client = useClient();
   const queryClient = useQueryClient();
+  const { t } = useTranslation();
   const id = useId();
   const linkForm = `${id}-link`;
   const [open, setOpen] = useState(false);
@@ -190,16 +223,18 @@ export function ImportDialog({ projectId }: { projectId: string }) {
       res: await client.automations.previewImport(src),
     }),
     onSuccess: ({ src, res }) => show(src, res.items),
-    onError: (e) => toast.error("Couldn't read the import", { description: e.message }),
+    onError: (e) =>
+      toast.error(t("automationsMore.import.toast.previewFailed"), { description: e.message }),
   });
   const linkPreview = useMutation({
     mutationFn: (url: string) => client.automations.previewLink(url),
     onSuccess: (res) => show(res.source, res.items),
-    onError: (e) => toast.error("Couldn't import from the link", { description: e.message }),
+    onError: (e) =>
+      toast.error(t("automationsMore.import.toast.linkFailed"), { description: e.message }),
   });
   const commit = useMutation({
     mutationFn: () => {
-      if (!source) throw new Error("Nothing to import");
+      if (!source) throw new Error(t("automationsMore.import.error.nothing"));
       return client.automations.importAutomations({
         source,
         select: [...selected],
@@ -209,13 +244,16 @@ export function ImportDialog({ projectId }: { projectId: string }) {
     onSuccess: (res) => {
       void queryClient.invalidateQueries({ queryKey: automationKeys.all });
       const n = res.created.length;
-      toast.success(`Imported ${n} automation${n === 1 ? "" : "s"}, all off`, {
-        description: res.failed.length ? `${res.failed.length} could not be imported` : undefined,
+      toast.success(t("automationsMore.import.toast.imported", { n, s: n === 1 ? "" : "s" }), {
+        description: res.failed.length
+          ? t("automationsMore.import.toast.failedCount", { n: res.failed.length })
+          : undefined,
       });
       setOpen(false);
       reset();
     },
-    onError: (e) => toast.error("Couldn't import", { description: e.message }),
+    onError: (e) =>
+      toast.error(t("automationsMore.import.toast.importFailed"), { description: e.message }),
   });
 
   const pick = async (files: FileList | null) => {
@@ -223,7 +261,9 @@ export function ImportDialog({ projectId }: { projectId: string }) {
     try {
       preview.mutate(await readImportFiles([...files]));
     } catch (e) {
-      toast.error("Couldn't read the files", { description: (e as Error).message });
+      toast.error(t("automationsMore.import.toast.filesFailed"), {
+        description: (e as Error).message,
+      });
     }
   };
   const valid = items?.filter((i) => i.automation) ?? [];
@@ -239,27 +279,26 @@ export function ImportDialog({ projectId }: { projectId: string }) {
     >
       <DialogTrigger asChild>
         <Button size="sm" variant="outline">
-          <Import /> Import
+          <Import /> {t("automationsMore.import.trigger")}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-2xl" data-testid="import-dialog">
         <DialogHeader>
-          <DialogTitle>Import automations</DialogTitle>
+          <DialogTitle>{t("automationsMore.import.title")}</DialogTitle>
           <DialogDescription>
-            Markdown automation files (<code>.md</code>), a <code>.zip</code> of them, pasted text
-            or a link. Nothing runs, and everything you import starts off.
+            {inlineCode(t("automationsMore.import.description"))}
           </DialogDescription>
         </DialogHeader>
         {!items ? (
           <div className="space-y-3">
             <Segmented
-              label="Import from"
+              label={t("automationsMore.import.mode.label")}
               value={mode}
               onChange={setMode}
               options={[
-                { id: "files", label: "Files" },
-                { id: "paste", label: "Paste" },
-                { id: "link", label: "Link" },
+                { id: "files", label: t("automationsMore.import.mode.files") },
+                { id: "paste", label: t("automationsMore.import.mode.paste") },
+                { id: "link", label: t("automationsMore.import.mode.link") },
               ]}
             />
             {mode === "link" ? (
@@ -280,16 +319,12 @@ export function ImportDialog({ projectId }: { projectId: string }) {
                   autoFocus
                   placeholder="https://gist.github.com/…"
                   className="font-mono text-[12px]"
-                  aria-label="Link to import"
+                  aria-label={t("automationsMore.import.link.aria")}
                   data-testid="import-link-input"
                 />
                 <p className="flex items-start gap-1.5 text-2xs text-muted-foreground">
                   <Link2 className="mt-px size-3.5 shrink-0" />
-                  <span>
-                    A link to a <code>.md</code> or <code>.zip</code> file, a GitHub file or a
-                    public gist. CodeDen downloads it once, sends no credentials, and imports
-                    exactly what the preview shows.
-                  </span>
+                  <span>{inlineCode(t("automationsMore.import.link.help"))}</span>
                 </p>
               </form>
             ) : mode === "files" ? (
@@ -303,10 +338,14 @@ export function ImportDialog({ projectId }: { projectId: string }) {
                 }}
               >
                 <FileUp className="size-6 text-muted-foreground" />
-                <span className="text-[13px] font-medium">Choose or drop .md files or a .zip</span>
+                <span className="text-[13px] font-medium">
+                  {t("automationsMore.import.drop.title")}
+                </span>
                 <span className="text-2xs text-muted-foreground">
-                  Up to {AUTOMATION_IMPORT_LIMITS.maxFiles} automations,{" "}
-                  {AUTOMATION_IMPORT_LIMITS.maxFileChars / 1024} KB each
+                  {t("automationsMore.import.drop.limit", {
+                    n: AUTOMATION_IMPORT_LIMITS.maxFiles,
+                    kb: AUTOMATION_IMPORT_LIMITS.maxFileChars / 1024,
+                  })}
                 </span>
                 <input
                   id={`${id}-files`}
@@ -327,7 +366,7 @@ export function ImportDialog({ projectId }: { projectId: string }) {
                   '---\nname: Release notes draft\ntrigger:\n  type: cron\n  expression: "0 16 * * 5"\n---\nDraft the release notes for {{project.name}}.'
                 }
                 className="font-mono text-[12px]"
-                aria-label="Automation Markdown"
+                aria-label={t("automationsMore.import.paste.aria")}
               />
             )}
           </div>
@@ -354,22 +393,31 @@ export function ImportDialog({ projectId }: { projectId: string }) {
               ))}
             </div>
             <div className="flex flex-wrap items-center gap-3 text-xs">
-              <span className="text-muted-foreground">Import into</span>
+              <span className="text-muted-foreground">
+                {t("automationsMore.import.target.label")}
+              </span>
               <Segmented
-                label="Import into"
+                label={t("automationsMore.import.target.label")}
                 value={target}
                 onChange={setTarget}
                 options={[
-                  { id: "project", label: "This project", icon: <FolderGit2 /> },
-                  { id: "all_projects", label: "All projects", icon: <Globe /> },
+                  {
+                    id: "project",
+                    label: t("automationsMore.import.target.project"),
+                    icon: <FolderGit2 />,
+                  },
+                  {
+                    id: "all_projects",
+                    label: t("automationsMore.import.target.all"),
+                    icon: <Globe />,
+                  },
                 ]}
               />
             </div>
             {fullSelected && (
               <p className="flex items-start gap-1.5 rounded-lg border border-status-waiting/30 bg-status-waiting/[0.06] px-3 py-2 text-2xs text-status-waiting">
                 <AlertTriangle className="mt-px size-3.5 shrink-0" />
-                Some selected automations use Full permissions and would act without asking. They
-                start off; review them before switching them on.
+                {t("automationsMore.import.warning.fullSelected")}
               </p>
             )}
           </div>
@@ -378,13 +426,16 @@ export function ImportDialog({ projectId }: { projectId: string }) {
           {items ? (
             <>
               <Button variant="ghost" onClick={reset}>
-                Back
+                {t("automationsMore.import.footer.back")}
               </Button>
               <Button
                 onClick={() => commit.mutate()}
                 disabled={selected.size === 0 || commit.isPending}
               >
-                Import {selected.size} of {valid.length}, off
+                {t("automationsMore.import.footer.importSelected", {
+                  selected: selected.size,
+                  valid: valid.length,
+                })}
               </Button>
             </>
           ) : mode === "paste" ? (
@@ -392,7 +443,7 @@ export function ImportDialog({ projectId }: { projectId: string }) {
               onClick={() => preview.mutate({ text })}
               disabled={!text.trim() || preview.isPending}
             >
-              Preview
+              {t("automationsMore.import.footer.preview")}
             </Button>
           ) : (
             mode === "link" && (
@@ -401,7 +452,9 @@ export function ImportDialog({ projectId }: { projectId: string }) {
                 form={linkForm}
                 disabled={!link.trim() || linkPreview.isPending}
               >
-                {linkPreview.isPending ? "Downloading…" : "Preview"}
+                {linkPreview.isPending
+                  ? t("automationsMore.import.footer.downloading")
+                  : t("automationsMore.import.footer.preview")}
               </Button>
             )
           )}

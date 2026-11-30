@@ -268,7 +268,7 @@ export function sceneAgents({ f, pipeline, sessions, pmSessionId }: AgentInputs)
       sessionId: lens.sessionId,
       card: null,
       step: null,
-      activity: `Reviewing ${AREA_LABEL[lens.area]}`,
+      activity: `Reviewing ${AREA_LABEL()[lens.area]}`,
       status: lens.reported ? "done" : lens.active ? (live ?? "working") : "blocked",
       blockedOn: lens.reported || lens.active ? null : "agent",
       failed: false,

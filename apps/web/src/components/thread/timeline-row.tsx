@@ -4,6 +4,7 @@ import { useTurnCostText } from "@/components/usage/session-cost";
 import { duration, plural } from "@/lib/format";
 import { checkRunOf } from "@/lib/transcript/checks";
 import type { TimelineRow as Row } from "@/lib/transcript/timeline";
+import { useTranslation } from "@/stores/locale";
 import { ApprovalCard } from "./cards/approval-card";
 import { CheckRunCard } from "./cards/check-run-card";
 import { NoticeBatchCard, noticeBatchOf } from "./cards/notice-cards";
@@ -17,10 +18,11 @@ import { HookRow } from "./work/hook-row";
 import { WorkGroup } from "./work/work-group";
 
 function Working({ startedAt }: { startedAt: string }) {
+  const { t } = useTranslation();
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
   }, []);
   return (
     <div className="flex items-center gap-2 px-1.5 text-2xs text-muted-foreground">
@@ -33,7 +35,7 @@ function Working({ startedAt }: { startedAt: string }) {
           />
         ))}
       </span>
-      <span className="text-shine">Working</span>
+      <span className="text-shine">{t("thread.timeline.working")}</span>
       <span className="tabular-nums">{duration(Math.max(0, now - Date.parse(startedAt)))}</span>
     </div>
   );
@@ -46,11 +48,12 @@ function TurnFooter({
   row: Extract<Row, { type: "turn-end" }>;
   sessionId: string;
 }) {
+  const { t } = useTranslation();
   const { turn } = row;
   const cost = useTurnCostText(sessionId, turn.id);
   const parts: string[] = [];
   if (row.durationMs !== null && row.durationMs > 0)
-    parts.push(`Worked for ${duration(row.durationMs)}`);
+    parts.push(`${t("thread.timeline.workedFor")}${duration(row.durationMs)}`);
   if (row.filesChanged > 0) parts.push(`${plural(row.filesChanged, "file")} changed`);
   if (cost) parts.push(cost);
   return (
@@ -64,10 +67,10 @@ function TurnFooter({
         </span>
       ) : turn.status === "interrupted" ? (
         <span className="flex items-center gap-1">
-          <CircleSlash className="size-3" /> Interrupted
+          <CircleSlash className="size-3" /> {t("thread.timeline.interrupted")}
         </span>
       ) : (
-        <span>{parts.join(" · ") || "Done"}</span>
+        <span>{parts.join(" · ") || t("thread.timeline.done")}</span>
       )}
       <div className="h-px flex-1 bg-border/70" />
       <ForkFromHere sessionId={sessionId} row={row} />

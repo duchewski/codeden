@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useClient } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 
 type Answers = Record<string, string[]>;
 
@@ -30,6 +31,7 @@ export function QuestionCard({
   item: ItemOf<"user_question">;
   sessionId: string;
 }) {
+  const { t } = useTranslation();
   const client = useClient();
   const errorId = useId();
   const [answers, setAnswers] = useState<Answers>({});
@@ -100,7 +102,9 @@ export function QuestionCard({
       <div className="flex items-center gap-2 border-b border-chart-2/15 bg-chart-2/[0.07] px-3.5 py-2">
         <MessageCircleQuestion className="size-4 text-chart-2" />
         <span className="text-2xs font-semibold tracking-wider text-chart-2 uppercase">
-          {item.questions.length > 1 ? `${item.questions.length} questions` : "Question"}
+          {item.questions.length > 1
+            ? `${item.questions.length} ${t("thread.question.header.other")}`
+            : t("thread.question.header.one")}
         </span>
       </div>
       <div className="divide-y divide-border">
@@ -179,7 +183,7 @@ export function QuestionCard({
         <span className="mr-auto text-2xs text-muted-foreground">
           {item.mcpServer
             ? `Your answers go to ${item.mcpServer}. The agent waits until you answer or dismiss.`
-            : "The agent is paused until you answer."}
+            : t("thread.question.pausedHint")}
         </span>
         {item.mcpServer && (
           <Button
@@ -189,7 +193,7 @@ export function QuestionCard({
             className="text-muted-foreground"
             onClick={() => submit.mutate({ kind: "cancel" })}
           >
-            Dismiss
+            {t("thread.question.dismiss")}
           </Button>
         )}
         <Button
@@ -197,7 +201,7 @@ export function QuestionCard({
           disabled={!complete || invalid || submit.isPending || submit.isSuccess}
           onClick={() => submit.mutate({ kind: "answer", answers: final() })}
         >
-          Send answer
+          {t("thread.question.send")}
         </Button>
       </div>
     </div>
@@ -222,6 +226,7 @@ function AnsweredQuestion({
 }) {
   const questionRef = useRef<HTMLParagraphElement>(null);
   const answerRef = useRef<HTMLParagraphElement>(null);
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const [clamped, setClamped] = useState(false);
 
@@ -296,7 +301,7 @@ function AnsweredQuestion({
             onClick={() => setExpanded((v) => !v)}
             className="mt-0.5 text-2xs text-muted-foreground transition-colors hover:text-foreground"
           >
-            {expanded ? "Show less" : "Show more"}
+            {expanded ? t("thread.question.showLess") : t("thread.question.showMore")}
           </button>
         )}
       </div>

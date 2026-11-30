@@ -5,6 +5,7 @@ import { NumberField } from "@/components/common/number-field";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { useTranslation } from "@/stores/locale";
 import { type AgentsDraft, AgentsTuning } from "./agents-tuning";
 import { BudgetFields } from "./budget-fields";
 import { WIP_HELP } from "./meta";
@@ -115,6 +116,7 @@ export function LimitsEditor({
   dark?: boolean;
 }) {
   const id = useId();
+  const { t } = useTranslation();
   const [authors, setAuthors] = useState(() => limits.trustedAuthors.join("\n"));
   return (
     <div className="space-y-4" data-testid="limits-editor">
@@ -126,7 +128,7 @@ export function LimitsEditor({
           className="mt-0.5"
         />
         <span>
-          Merge automatically when every check passes
+          {t("factory.limits.merge_automatically")}
           <span className="block text-3xs text-muted-foreground">
             Off (recommended to start): every pull request waits for you to review and merge it.
             Work let in from an untrusted author always waits for you.
@@ -162,12 +164,12 @@ export function LimitsEditor({
         <div className="flex items-start gap-2.5 text-xs">
           <Switch
             checked={tuning.specApproval}
-            aria-label="Approve specs before building"
+            aria-label={t("factory.limits.approve_specs")}
             onCheckedChange={(specApproval) => onTuningChange({ ...tuning, specApproval })}
             className="mt-0.5"
           />
           <span>
-            Approve specs before building
+            {t("factory.limits.approve_specs")}
             <span className="block text-3xs text-muted-foreground">
               A feature stops after Analyze until you approve its spec or ask for changes, so a
               misunderstood request costs a short spec instead of a build and a review. Off: the
@@ -177,7 +179,7 @@ export function LimitsEditor({
         </div>
       )}
       <Field
-        label="Trusted authors"
+        label={t("factory.limits.trusted_authors")}
         htmlFor={`${id}-authors`}
         help={`GitHub logins, one per line. The factory only takes on issues they open${githubLogin ? `, plus @${githubLogin} (the account CodeDen uses)` : " and the account CodeDen uses"}. On a public repository anyone can open an issue: everyone else's are ignored until you let one in.`}
       >
@@ -195,7 +197,7 @@ export function LimitsEditor({
       <BudgetFields limits={limits} onChange={onChange} />
       <div className="grid gap-3 sm:grid-cols-3">
         <Field
-          label="Agents at once"
+          label={t("factory.limits.agents_at_once")}
           htmlFor={`${id}-conc`}
           help="The swarm: builders, reviewers and the scout share it."
         >
@@ -208,7 +210,7 @@ export function LimitsEditor({
           />
         </Field>
         <Field
-          label="Auto-merges per day"
+          label={t("factory.limits.auto_merges_per_day")}
           htmlFor={`${id}-merges`}
           hint="With auto-merge on, the most pull requests CodeDen merges by itself in a day. Once it's reached, more work waits for tomorrow."
         >
@@ -221,7 +223,7 @@ export function LimitsEditor({
           />
         </Field>
         <Field
-          label="Pause after failures"
+          label={t("factory.limits.pause_after_failures")}
           htmlFor={`${id}-fails`}
           hint="The factory pauses after this many failed merge checks or reverts in a row, so a broken setup doesn't keep spending. Resume it from the factory panel."
         >
@@ -239,7 +241,7 @@ export function LimitsEditor({
       {tuning && onTuningChange && (
         <div className="grid gap-3 sm:grid-cols-3">
           <Field
-            label="PRs open at most"
+            label={t("factory.limits.prs_open_at_most")}
             htmlFor={`${id}-open-prs`}
             hint={WIP_HELP}
             help="Empty: the same as Agents at once."
@@ -249,7 +251,7 @@ export function LimitsEditor({
               optional
               min={1}
               value={tuning.maxOpenPrs}
-              placeholder={`${limits.maxConcurrentSessions} (Agents at once)`}
+              placeholder={`${limits.maxConcurrentSessions} (${t("factory.limits.agents_at_once")})`}
               onChange={(maxOpenPrs) => onTuningChange({ ...tuning, maxOpenPrs })}
               className="text-[13px]"
             />
@@ -257,7 +259,7 @@ export function LimitsEditor({
         </div>
       )}
       <Field
-        label="Protected paths"
+        label={t("factory.limits.protected_paths")}
         htmlFor={`${id}-paths`}
         help="One glob per line, on top of the vision's protected areas. Changes there always go to you."
       >
@@ -285,7 +287,7 @@ export function LimitsEditor({
           className="mt-0.5"
         />
         <span>
-          Allow deploy and release changes
+          {t("factory.limits.allow_deploy_changes")}
           <span className="block text-3xs text-muted-foreground">
             Off: workflows, Dockerfiles and hosting configs count as protected.
           </span>
@@ -297,14 +299,14 @@ export function LimitsEditor({
       {tuning && onTuningChange && (
         <div className="space-y-3 border-t border-border pt-4" data-testid="merge-check-tuning">
           <div>
-            <p className="text-[13px] font-medium">Merge checks</p>
+            <p className="text-[13px] font-medium">{t("factory.limits.merge_checks")}</p>
             <p className="text-3xs text-muted-foreground">
               What a pull request must meet before it is ready to merge.
             </p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field
-              label="Largest change (lines)"
+              label={t("factory.limits.largest_change")}
               htmlFor={`${id}-lines`}
               help="Lockfiles and generated files don't count. Leave empty for no limit."
             >
@@ -313,13 +315,13 @@ export function LimitsEditor({
                 optional
                 min={1}
                 value={tuning.maxChangedLines}
-                placeholder="No limit"
+                placeholder={t("factory.limits.no_limit")}
                 onChange={(maxChangedLines) => onTuningChange({ ...tuning, maxChangedLines })}
                 className="text-[13px]"
               />
             </Field>
             <Field
-              label="Most files changed"
+              label={t("factory.limits.most_files")}
               htmlFor={`${id}-files`}
               help="Leave empty for no limit."
             >
@@ -328,7 +330,7 @@ export function LimitsEditor({
                 optional
                 min={1}
                 value={tuning.maxChangedFiles}
-                placeholder="No limit"
+                placeholder={t("factory.limits.no_limit")}
                 onChange={(maxChangedFiles) => onTuningChange({ ...tuning, maxChangedFiles })}
                 className="text-[13px]"
               />
@@ -340,7 +342,7 @@ export function LimitsEditor({
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field
-              label="Revise rounds"
+              label={t("factory.limits.revise_rounds")}
               htmlFor={`${id}-fixes`}
               hint="How many times the builder may revise a pull request after the reviewer asks for changes or a merge check fails. After that the item fails, and you can run it again from its page."
             >
@@ -353,7 +355,7 @@ export function LimitsEditor({
               />
             </Field>
             <Field
-              label="Watch main CI (minutes)"
+              label={t("factory.limits.watch_ci")}
               htmlFor={`${id}-watch`}
               hint="After an automatic merge, how long the factory watches CI on the default branch. A failure while it watches reverts the merge; CI still running after this long counts as done."
             >
@@ -369,11 +371,11 @@ export function LimitsEditor({
           <div className="flex items-start gap-2.5 text-xs">
             <Switch
               checked={tuning.requireCi}
-              aria-label="Require CI"
+              aria-label={t("factory.limits.require_ci")}
               onCheckedChange={(requireCi) => onTuningChange({ ...tuning, requireCi })}
             />
             <span>
-              Require CI
+              {t("factory.limits.require_ci")}
               <span className="block text-3xs text-muted-foreground">
                 Off: a repository without CI can still merge automatically.
               </span>
@@ -382,13 +384,13 @@ export function LimitsEditor({
           <div className="flex items-start gap-2.5 text-xs">
             <Switch
               checked={tuning.learnFromReviews}
-              aria-label="Learn from reviews"
+              aria-label={t("factory.limits.learn_from_reviews")}
               onCheckedChange={(learnFromReviews) =>
                 onTuningChange({ ...tuning, learnFromReviews })
               }
             />
             <span>
-              Learn from reviews
+              {t("factory.limits.learn_from_reviews")}
               <span className="block text-3xs text-muted-foreground">
                 Reviewers record general lessons, and new builders and reviewers get them in their
                 briefs. Off: none are asked for, kept or briefed.
@@ -396,7 +398,7 @@ export function LimitsEditor({
             </span>
           </div>
           <Field
-            label="Audit command"
+            label={t("factory.limits.audit_command")}
             htmlFor={`${id}-audit`}
             help="Optional security or dependency scan, run in the builder's worktree."
           >

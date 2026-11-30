@@ -5,6 +5,7 @@ import { badgePill, RoleBadge } from "@/components/orchestration/role-badge";
 import { separateTagLines } from "@/lib/markdown-tags";
 import { usePrefersReducedMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import { Markdown } from "./markdown";
 
 /** Anyone who writes to a session other than the user. */
@@ -50,6 +51,7 @@ function SenderBadge({ from }: { from: Sender }) {
  * about 12 lines, so the transcript leads with the agent's work.
  */
 export function SenderMessage({ from, text }: { from: Sender; text: string }) {
+  const { t } = useTranslation();
   const reducedMotion = usePrefersReducedMotion();
   const [expanded, setExpanded] = useState(false);
   const markdown = useMemo(() => separateTagLines(text), [text]);
@@ -86,7 +88,7 @@ export function SenderMessage({ from, text }: { from: Sender; text: string }) {
           onClick={() => setExpanded((v) => !v)}
           className="mt-1 text-2xs text-muted-foreground transition-colors hover:text-foreground"
         >
-          {expanded ? "Show less" : "Show more"}
+          {expanded ? t("thread.sender.showLess") : t("thread.sender.showMore")}
         </button>
       )}
     </article>

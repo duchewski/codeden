@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useClient } from "@/lib/api";
 import { platform } from "@/lib/platform";
+import { useTranslation } from "@/stores/locale";
 
 /** "Should I take this on? #12 Fix the login" -> the issue title part. */
 function questionOf(item: InboxItem): string {
@@ -21,6 +22,7 @@ function questionOf(item: InboxItem): string {
  */
 export function TriageCard({ item }: { item: InboxItem }) {
   const client = useClient();
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [declining, setDeclining] = useState(false);
@@ -33,20 +35,25 @@ export function TriageCard({ item }: { item: InboxItem }) {
     const start = res.start;
     if (start?.status === "conflict") {
       void queryClient.invalidateQueries({ queryKey: ["conflicts"] });
-      toast.warning("Matching work is already running", {
+      toast.warning(t("inbox.triage.toast.conflict"), {
         description: "Decide on the conflict card in your inbox.",
       });
       return;
     }
     const sessionId = start && "sessionId" in start ? start.sessionId : null;
-    toast.success(start?.status === "queued" ? "Queued behind running work" : "Taking it on", {
-      action: sessionId
-        ? {
-            label: "Open session",
-            onClick: () => void navigate({ to: "/sessions/$sessionId", params: { sessionId } }),
-          }
-        : undefined,
-    });
+    toast.success(
+      start?.status === "queued"
+        ? t("inbox.triage.toast.queued")
+        : t("inbox.triage.toast.takingOn"),
+      {
+        action: sessionId
+          ? {
+              label: "Open session",
+              onClick: () => void navigate({ to: "/sessions/$sessionId", params: { sessionId } }),
+            }
+          : undefined,
+      },
+    );
   };
   const accept = useMutation({
     mutationFn: () => client.automations.acceptTriage(item.id),
@@ -66,7 +73,7 @@ export function TriageCard({ item }: { item: InboxItem }) {
       <div className="flex items-center gap-2 border-b border-border px-4 py-2 text-2xs">
         <Filter className="size-3.5 text-primary" />
         <span className="font-semibold tracking-wider text-primary uppercase">
-          Should I take this on?
+          {t("inbox.triage.header")}
         </span>
         <span
           className="ml-auto rounded-full bg-status-done/12 px-2 py-px font-medium text-status-done"
@@ -87,14 +94,14 @@ export function TriageCard({ item }: { item: InboxItem }) {
               className="shrink-0 text-muted-foreground"
               onClick={() => item.issue && platform.openExternal(item.issue.url)}
             >
-              <ExternalLink /> Issue
+              <ExternalLink /> {t("inbox.triage.issueButton")}
             </Button>
           )}
         </div>
         {item.body && (
           <div className="rounded-lg border border-border bg-surface px-3 py-2">
             <div className="text-3xs font-medium tracking-wider text-muted-foreground uppercase">
-              PM's rationale
+              {t("inbox.triage.rationale")}
             </div>
             <p className="mt-1 text-[13px] leading-relaxed" data-testid="triage-rationale">
               {item.body}
@@ -103,7 +110,7 @@ export function TriageCard({ item }: { item: InboxItem }) {
         )}
         {!open ? (
           <p className="text-2xs text-muted-foreground">
-            {item.status === "resolved" ? "Accepted" : "Declined"}
+            {t(item.status === "resolved" ? "inbox.triage.accepted" : "inbox.triage.declined")}
           </p>
         ) : declining ? (
           <div className="flex items-center gap-2">
@@ -121,16 +128,16 @@ export function TriageCard({ item }: { item: InboxItem }) {
               disabled={busy}
               onClick={() => decline.mutate()}
             >
-              Decline
+              {t("inbox.triage.decline")}
             </Button>
             <Button size="sm" variant="ghost" onClick={() => setDeclining(false)}>
-              Cancel
+              {t("inbox.triage.cancel")}
             </Button>
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-1.5">
             <Button size="sm" onClick={() => accept.mutate()} disabled={busy}>
-              <Check /> {accept.isPending ? "Starting…" : "Take it on"}
+              <Check /> {t(accept.isPending ? "inbox.triage.starting" : "inbox.triage.takeItOn")}
             </Button>
             <Button
               size="sm"
@@ -139,7 +146,7 @@ export function TriageCard({ item }: { item: InboxItem }) {
               onClick={() => setDeclining(true)}
               disabled={busy}
             >
-              <X /> Decline…
+              <X /> {t("inbox.triage.decline")}…
             </Button>
             <span className="ml-auto text-3xs text-muted-foreground">
               Take it on starts an agent session for the issue

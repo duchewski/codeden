@@ -1,6 +1,16 @@
 import type { FactoryScorecardRow, ScorecardAgent } from "@codeden/contracts";
 import { shortDuration } from "@/components/factory-view/view-stats";
 import { money, percent } from "@/components/usage/format";
+import { type Locale, t, useLocaleStore } from "@/stores/locale";
+
+/**
+ * Labels resolve at call time, never at module load: LanguagePicker can change the locale without
+ * a page reload. Capturing `useLocaleStore.getState().locale` in a module-level constant would freeze
+ * every label at the language that happened to be active on first import. React callers pass the
+ * locale from `useTranslation()` (which also subscribes them to changes); non-React helpers can omit
+ * it and read the store at call time.
+ */
+const currentLocale = (): Locale => useLocaleStore.getState().locale;
 
 /**
  * The factory scorecard's figures as the panel shows them (§10.1): who built or reviewed, and the
@@ -15,16 +25,25 @@ export type ScorecardView = "builders" | "reviewers" | "pairs";
 export type ProviderNames = (provider: string) => string;
 
 /** "Claude · claude-opus-4-5", "Codex · default model", or "No review". */
-export function agentLabel(agent: ScorecardAgent | null, names: ProviderNames): string {
-  if (!agent) return "No review";
+export function agentLabel(
+  agent: ScorecardAgent | null,
+  names: ProviderNames,
+  locale: Locale = currentLocale(),
+): string {
+  if (!agent) return t("factory.scorecard.noReview", locale);
   return `${names(agent.provider)} · ${agent.model ?? "default model"}`;
 }
 
 /** The row's name in a view: its builder, its reviewer, or "builder → reviewer". */
-export function rowLabel(row: FactoryScorecardRow, view: ScorecardView, names: ProviderNames) {
-  if (view === "builders") return agentLabel(row.builder, names);
-  if (view === "reviewers") return agentLabel(row.reviewer, names);
-  return `${agentLabel(row.builder, names)} → ${agentLabel(row.reviewer, names)}`;
+export function rowLabel(
+  row: FactoryScorecardRow,
+  view: ScorecardView,
+  names: ProviderNames,
+  locale: Locale = currentLocale(),
+) {
+  if (view === "builders") return agentLabel(row.builder, names, locale);
+  if (view === "reviewers") return agentLabel(row.reviewer, names, locale);
+  return `${agentLabel(row.builder, names, locale)} → ${agentLabel(row.reviewer, names, locale)}`;
 }
 
 /** Share of the finished work that merged ("75%"); "—" with none. */

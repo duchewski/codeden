@@ -39,13 +39,14 @@ import { SessionCostChip } from "@/components/usage/session-cost";
 import { useClient } from "@/lib/api";
 import { copyWithFeedback } from "@/lib/copy";
 import { forkOriginLabel, isHandoff, isReview } from "@/lib/fork-origin";
-import { statusLabel } from "@/lib/format";
+
 import { useProject, useSession } from "@/lib/queries";
 import { MARKDOWN_HINT, useSessionActions } from "@/lib/session-actions";
 import { hasRightPanel } from "@/lib/session-workspace";
 import { cn } from "@/lib/utils";
 import { useViewport } from "@/lib/viewport";
 import { useLayoutStore } from "@/stores/layout";
+import { useTranslation } from "@/stores/locale";
 import { SessionGithubBadges } from "./session-github-badges";
 
 function Chip({
@@ -102,6 +103,7 @@ function ForkedFromChip({ origin, className }: { origin: ForkOrigin; className?:
  * twice.
  */
 export function ThreadHeader({ session, running }: { session: Session; running: boolean }) {
+  const { t } = useTranslation();
   const client = useClient();
   const project = useProject(session.projectId);
   const layout = useLayoutStore();
@@ -109,7 +111,7 @@ export function ThreadHeader({ session, running }: { session: Session; running: 
   const panelOpen = sheetPanels ? layout.rightSheetOpen : layout.rightOpen;
   const stop = useMutation({
     mutationFn: () => client.interrupt(session.id),
-    onSuccess: () => toast("Turn stopped"),
+    onSuccess: () => toast(t("thread.header.toast.stopped")),
   });
   // Stop, archive and unarchive are shared with the sidebar's session row menu.
   const actions = useSessionActions(session);
@@ -118,9 +120,9 @@ export function ThreadHeader({ session, running }: { session: Session; running: 
 
   const title =
     session.role === "orchestrator"
-      ? "Orchestrator"
+      ? t("shell.nav.orchestrator")
       : session.role === "pm"
-        ? "Project manager"
+        ? t("shell.nav.projectManager")
         : (session.title ?? session.purpose);
 
   return (
@@ -148,8 +150,8 @@ export function ThreadHeader({ session, running }: { session: Session; running: 
             session.status === "waiting" ? "text-status-waiting" : "text-muted-foreground",
           )}
         >
-          {statusLabel[session.status]}
-          {session.archivedAt && " · Archived"}
+          {t(`status.${session.status}`)}
+          {session.archivedAt && ` ${t("thread.header.archivedSuffix")}`}
         </span>
       </div>
 
@@ -198,7 +200,7 @@ export function ThreadHeader({ session, running }: { session: Session; running: 
             onClick={() => stop.mutate()}
             disabled={stop.isPending}
           >
-            <Square className="size-2.5 fill-current" /> Stop
+            <Square className="size-2.5 fill-current" /> {t("thread.header.stop")}
           </Button>
         )}
         <Tooltip>
@@ -213,7 +215,7 @@ export function ThreadHeader({ session, running }: { session: Session; running: 
                 phone && "hidden",
               )}
               onClick={() => layout.toggleDrawer()}
-              aria-label="Toggle terminal"
+              aria-label={t("thread.header.toggleTerminal")}
             >
               <SquareTerminal />
             </Button>
@@ -228,7 +230,7 @@ export function ThreadHeader({ session, running }: { session: Session; running: 
                 size="icon-sm"
                 className={cn("text-muted-foreground", panelOpen && "bg-accent text-foreground")}
                 onClick={() => layout.toggleRight(!panelOpen)}
-                aria-label="Toggle right panel"
+                aria-label={t("thread.header.toggleRightPanel")}
               >
                 <PanelRight />
               </Button>
@@ -242,7 +244,7 @@ export function ThreadHeader({ session, running }: { session: Session; running: 
               variant="ghost"
               size="icon-sm"
               className="text-muted-foreground"
-              aria-label="More"
+              aria-label={t("thread.header.more")}
             >
               <MoreHorizontal />
             </Button>
@@ -252,25 +254,25 @@ export function ThreadHeader({ session, running }: { session: Session; running: 
               <DropdownMenuItem
                 onSelect={() => void copyWithFeedback(session.branch ?? "", "Branch copied")}
               >
-                <Copy /> Copy branch name
+                <Copy /> {t("thread.header.menu.copyBranch")}
               </DropdownMenuItem>
             )}
             <DropdownMenuItem onSelect={actions.copyMarkdown}>
               <ClipboardCopy />
               <span className="flex min-w-0 flex-col">
-                Copy as Markdown
+                {t("thread.header.menu.copyMarkdown")}
                 <span className="text-2xs text-muted-foreground">{MARKDOWN_HINT}</span>
               </span>
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={actions.downloadMarkdown}>
               <FileDown />
               <span className="flex min-w-0 flex-col">
-                Download as Markdown
+                {t("thread.header.menu.downloadMarkdown")}
                 <span className="text-2xs text-muted-foreground">{MARKDOWN_HINT}</span>
               </span>
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => layout.openRightTab("details")}>
-              <Bot /> Session details
+              <Bot /> {t("thread.header.menu.details")}
             </DropdownMenuItem>
             {actions.canFork && (
               <DropdownMenuItem
@@ -280,7 +282,7 @@ export function ThreadHeader({ session, running }: { session: Session; running: 
               >
                 <GitFork />
                 <span className="flex min-w-0 flex-col">
-                  Fork session
+                  {t("thread.header.menu.fork")}
                   <span className="text-2xs text-muted-foreground">
                     {actions.forkBlocked ?? "Try another approach in a new worktree"}
                   </span>
@@ -295,7 +297,7 @@ export function ThreadHeader({ session, running }: { session: Session; running: 
               >
                 <ArrowRightLeft />
                 <span className="flex min-w-0 flex-col">
-                  Hand off…
+                  {t("thread.header.menu.handoff")}
                   <span className="text-2xs text-muted-foreground">
                     {actions.handoffBlocked ?? "Continue in a new session, on any provider"}
                   </span>
@@ -310,7 +312,7 @@ export function ThreadHeader({ session, running }: { session: Session; running: 
               >
                 <ScanSearch />
                 <span className="flex min-w-0 flex-col">
-                  Review with another agent…
+                  {t("thread.header.menu.review")}
                   <span className="text-2xs text-muted-foreground">
                     {actions.reviewBlocked ?? "A read-only second opinion on its changes"}
                   </span>
@@ -319,7 +321,7 @@ export function ThreadHeader({ session, running }: { session: Session; running: 
             )}
             {actions.canMakeAutomation && (
               <DropdownMenuItem onSelect={actions.makeAutomation}>
-                <Workflow /> Make an automation…
+                <Workflow /> {t("thread.header.menu.automation")}
               </DropdownMenuItem>
             )}
             {fresh.available && (
@@ -332,7 +334,7 @@ export function ThreadHeader({ session, running }: { session: Session; running: 
                 >
                   <RotateCcw />
                   <span className="flex min-w-0 flex-col">
-                    Start fresh…
+                    {t("thread.header.menu.startFresh")}
                     <span className="text-2xs text-muted-foreground">
                       {fresh.blocked ?? "Archive this conversation and begin a new one"}
                     </span>
@@ -345,18 +347,18 @@ export function ThreadHeader({ session, running }: { session: Session; running: 
                 <DropdownMenuSeparator />
                 {actions.archived ? (
                   <DropdownMenuItem onSelect={actions.unarchive}>
-                    <ArchiveRestore /> Unarchive
+                    <ArchiveRestore /> {t("thread.header.menu.unarchive")}
                   </DropdownMenuItem>
                 ) : (
                   <DropdownMenuItem onSelect={actions.archive}>
-                    <Archive /> Archive session
+                    <Archive /> {t("thread.header.menu.archive")}
                   </DropdownMenuItem>
                 )}
                 {/* Only while a turn runs or a question is open, like the sidebar's row menu:
                     stopping a finished session would overwrite its outcome. */}
                 {actions.canStop && (
                   <DropdownMenuItem variant="destructive" onSelect={actions.stop}>
-                    <X /> Stop session
+                    <X /> {t("thread.header.menu.stop")}
                   </DropdownMenuItem>
                 )}
               </>

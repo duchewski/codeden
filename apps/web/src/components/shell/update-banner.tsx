@@ -12,6 +12,7 @@ import {
   useUpdates,
 } from "@/lib/updates";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import { WhatsNewDialog } from "./whats-new-dialog";
 
 type Tone = "info" | "busy" | "done" | "warn";
@@ -45,6 +46,7 @@ function Bar({
   actions?: ReactNode;
   onClose?: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="@container shrink-0 px-3 pt-2">
       <div
@@ -72,7 +74,7 @@ function Bar({
           <Button
             size="icon-xs"
             variant="ghost"
-            aria-label="Dismiss"
+            aria-label={t("common.dismiss")}
             className="absolute top-1.5 right-1.5 @[40rem]:static"
             onClick={onClose}
           >
@@ -88,12 +90,28 @@ const Code = ({ children }: { children: ReactNode }) => (
   <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{children}</code>
 );
 
+/** "Restart CodeDen to finish" with the server's command still shown as code. */
+function RestartHint({ command }: { command: string }) {
+  const { t } = useTranslation();
+  const label = t("shell.update.restartRequired", { command });
+  const at = command ? label.indexOf(command) : -1;
+  if (at < 0) return <>{label}</>;
+  return (
+    <>
+      {label.slice(0, at)}
+      <Code>{command}</Code>
+      {label.slice(at + command.length)}
+    </>
+  );
+}
+
 /**
  * The self-update banner (§16): a newer version on open ("What's new · Update now · Later"),
  * then install progress, the restart hand-over and failures with Retry. Non-blocking: it sits
  * above the page and never takes focus.
  */
 export function UpdateBanner() {
+  const { t } = useTranslation();
   const { data } = useUpdates();
   const actions = useUpdateActions();
   const phase = useHandoverStore((s) => s.phase);
@@ -116,28 +134,30 @@ export function UpdateBanner() {
     case "updated":
       return (
         <Bar tone="done" state="updated" onClose={() => setHidden(view.key)}>
-          <span className="font-medium">CodeDen updated to {view.version}.</span>{" "}
-          <span className="text-muted-foreground">
-            Running sessions carry on where they left off.
-          </span>
+          <span className="font-medium">
+            {t("shell.update.updated", { version: view.version })}
+          </span>{" "}
+          <span className="text-muted-foreground">{t("shell.update.updatedDetail")}</span>
         </Bar>
       );
     case "handover":
       return (
         <Bar tone="busy" state="restarting">
-          Updating CodeDen to {view.version}... restarting. This page reloads when it is back.
+          {t("shell.update.handover", { version: view.version })}
         </Bar>
       );
     case "timeout":
       return (
         <Bar tone="warn" state="timeout" onClose={() => setHidden(view.key)}>
-          Update installed. Restart CodeDen to finish: <Code>{data.restartCommand}</Code>
+          <RestartHint command={data.restartCommand} />
         </Bar>
       );
     case "installing":
       return (
         <Bar tone="busy" state="installing">
-          <span className="font-medium">Installing CodeDen {view.version}...</span>{" "}
+          <span className="font-medium">
+            {t("shell.update.installing", { version: view.version })}
+          </span>{" "}
           <span className="truncate text-muted-foreground" data-testid="update-progress">
             {data.progress}
           </span>
@@ -152,12 +172,15 @@ export function UpdateBanner() {
           actions={
             canUpdate(data) && (
               <Button size="xs" onClick={install} disabled={actions.install.isPending}>
-                Retry
+                {t("shell.update.retry")}
               </Button>
             )
           }
         >
-          Couldn't update to {view.version}: {data.installError}
+          {t("shell.update.failed", {
+            version: view.version,
+            error: data.installError ?? "",
+          })}
         </Bar>
       );
     case "installed":
@@ -168,15 +191,15 @@ export function UpdateBanner() {
           onClose={() => setHidden(view.key)}
           actions={
             <Button size="xs" onClick={() => actions.restart.mutate()}>
-              Restart now
+              {t("shell.update.restartNow")}
             </Button>
           }
         >
-          CodeDen {view.version} is installed and starts the next time you open CodeDen.
+          {t("shell.update.installed", { version: view.version })}
         </Bar>
       ) : (
         <Bar tone="done" state="installed" onClose={() => setHidden(view.key)}>
-          Update installed. Restart CodeDen to finish: <Code>{data.restartCommand}</Code>
+          <RestartHint command={data.restartCommand} />
         </Bar>
       );
     case "available":
@@ -189,24 +212,26 @@ export function UpdateBanner() {
             actions={
               <>
                 <Button size="xs" variant="ghost" onClick={() => setNotesOpen(true)}>
-                  What's new
+                  {t("shell.update.whatsNew")}
                 </Button>
                 {canUpdate(data) && (
                   <Button size="xs" onClick={install} disabled={actions.install.isPending}>
-                    Update now
+                    {t("common.updateNow")}
                   </Button>
                 )}
                 <Button size="xs" variant="ghost" onClick={later}>
-                  Later
+                  {t("shell.update.later")}
                 </Button>
               </>
             }
           >
-            <span className="font-medium">CodeDen {view.version} is available.</span>{" "}
+            <span className="font-medium">
+              {t("shell.update.available", { version: view.version })}
+            </span>{" "}
             <span className="text-muted-foreground">
               {data.source === "source"
-                ? "You're running from source: pull and rebuild to update."
-                : `You're on ${data.current}. Updating takes a moment and restarts CodeDen.`}
+                ? t("shell.update.fromSource")
+                : t("shell.update.onCurrent", { version: data.current })}
             </span>
             {requestError && (
               <span className="ml-1 text-status-failed">{requestError.message}</span>

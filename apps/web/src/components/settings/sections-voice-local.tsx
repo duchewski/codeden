@@ -1,9 +1,11 @@
+import { useTranslation } from "@/stores/locale";
 import { useLocalStt, WhisperModelSelect, WhisperModelStatus } from "./local-whisper";
 import { WhisperTest } from "./local-whisper-test";
 import { SettingRow, useSettings } from "./settings-ui";
 
 /** Settings › Voice rows for local Whisper (§11.3): model, download status and a test. */
 export function LocalWhisperRows() {
+  const { t } = useTranslation();
   const { settings, update } = useSettings();
   const dictation = settings.voice.dictation;
   const local = useLocalStt();
@@ -11,11 +13,13 @@ export function LocalWhisperRows() {
   return (
     <>
       <SettingRow
-        label="Whisper model"
+        label={t("voiceLocal.whisperModel")}
         help={
           local.error
-            ? `Couldn't read the local engine: ${local.error.message}`
-            : `Models are downloaded once into ${local.data?.location ?? "the CodeDen folder"} and run on this machine.`
+            ? t("settings.voiceLocal.readError", { error: local.error.message })
+            : t("settings.voiceLocal.modelsHelp", {
+                location: local.data?.location ?? t("settings.voiceLocal.folderFallback"),
+              })
         }
         stacked
       >
@@ -28,7 +32,7 @@ export function LocalWhisperRows() {
           <WhisperModelStatus status={local.data} modelId={dictation.local.model} />
         </div>
       </SettingRow>
-      <SettingRow label="Try it" help="Say a sentence after pressing Test." stacked>
+      <SettingRow label={t("voiceLocal.tryIt")} help={t("voiceLocal.tryHelp")} stacked>
         <WhisperTest disabled={model?.state !== "installed"} language={dictation.language} />
       </SettingRow>
     </>

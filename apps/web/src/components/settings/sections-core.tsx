@@ -9,9 +9,11 @@ import { AUTONOMY } from "@/components/thread/autonomy";
 import { Switch } from "@/components/ui/switch";
 import { useSetupStatus, useSnapshotData } from "@/lib/queries";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import { type ThemePreference, useThemeStore } from "@/stores/theme";
 import { AgentEnvironmentSettings } from "./agent-environment";
 import { CustomModelSettings } from "./custom-models";
+import { LanguagePicker } from "./language-picker";
 import { ModelVisibilitySettings } from "./model-visibility";
 import { ProviderHistorySettings } from "./provider-history";
 import { Segmented, SettingRow, SettingsSection, useSettings } from "./settings-ui";
@@ -22,10 +24,14 @@ export function GeneralSettings() {
   const { settings, update } = useSettings();
   const preference = useThemeStore((s) => s.preference);
   const setPreference = useThemeStore((s) => s.setPreference);
+  const { t } = useTranslation();
   return (
     <>
-      <SettingsSection title="Appearance">
-        <SettingRow label="Theme" help="Dark is the default; light mirrors it.">
+      <SettingsSection title={t("settings.section.language")}>
+        <LanguagePicker />
+      </SettingsSection>
+      <SettingsSection title={t("settings.section.appearance")}>
+        <SettingRow label={t("general.theme")} help={t("theme.help")}>
           <Segmented<ThemePreference>
             value={preference}
             onChange={(v) => {
@@ -33,27 +39,24 @@ export function GeneralSettings() {
               update({ appearance: { theme: v } });
             }}
             options={[
-              { value: "dark", label: "Dark" },
-              { value: "light", label: "Light" },
-              { value: "system", label: "System" },
+              { value: "dark", label: t("theme.dark") },
+              { value: "light", label: t("theme.light") },
+              { value: "system", label: t("theme.system") },
             ]}
           />
         </SettingRow>
       </SettingsSection>
       <SettingsSection
-        title="Follow-up prompts"
-        description="Suggested next prompts appear as chips when a turn completes."
+        title={t("settings.section.followups")}
+        description={t("followups.show_help")}
       >
-        <SettingRow label="Show follow-up chips">
+        <SettingRow label={t("general.show_followups")}>
           <Switch
             checked={settings.followups.enabled}
             onCheckedChange={(v) => update({ followups: { enabled: v } })}
           />
         </SettingRow>
-        <SettingRow
-          label="Send on click"
-          help="Off: a click fills the composer so you can edit first."
-        >
+        <SettingRow label={t("general.send_on_click")} help={t("general.send_on_click_help")}>
           <Switch
             checked={settings.followups.sendOnClick}
             onCheckedChange={(v) => update({ followups: { sendOnClick: v } })}
@@ -61,22 +64,16 @@ export function GeneralSettings() {
         </SettingRow>
       </SettingsSection>
       <SettingsSection
-        title="Agent sessions"
-        description="What CodeDen does by itself to keep agent sessions going."
+        title={t("settings.section.agent_sessions")}
+        description={t("agent_sessions.help")}
       >
-        <SettingRow
-          label="Pass on pull request feedback"
-          help="In sessions you start, tells the agent when its pull request's checks fail, a reviewer requests changes or it has merge conflicts. Once per commit, up to three times per pull request. The project manager follows up on work it started."
-        >
+        <SettingRow label={t("general.pr_feedback")} help={t("settings.general.prFeedbackHelp")}>
           <Switch
             checked={settings.sessions.prFeedback}
             onCheckedChange={(v) => update({ sessions: { prFeedback: v } })}
           />
         </SettingRow>
-        <SettingRow
-          label="Retry after passing failures"
-          help="When a turn fails because the API was overloaded or the connection dropped, continue after 20 s, 90 s and 5 min; after a usage limit, continue once it resets. Applies to every agent session."
-        >
+        <SettingRow label={t("general.retry_failures")} help={t("settings.general.retryHelp")}>
           <Switch
             checked={settings.sessions.autoRetry}
             onCheckedChange={(v) => update({ sessions: { autoRetry: v } })}
@@ -85,54 +82,43 @@ export function GeneralSettings() {
       </SettingsSection>
       <TokenSaverSettingsSection />
       <AgentEnvironmentSettings />
-      <SettingsSection title="Background work">
-        <SettingRow
-          label="Automations"
-          help="Master switch. Each automation is still off until you enable it."
-        >
+      <SettingsSection title={t("settings.section.background_work")}>
+        <SettingRow label={t("general.automations")} help={t("general.automations_help")}>
           <Switch
             checked={settings.automations.enabled}
             onCheckedChange={(v) => update({ automations: { enabled: v } })}
           />
         </SettingRow>
         <SettingRow
-          label="Global factory kill switch"
+          label={t("general.kill_switch")}
           help={
-            settings.factory.killSwitch
-              ? "On: no project's factory loop runs."
-              : "Stops every project's factory loop and all factory sessions at once."
+            settings.factory.killSwitch ? t("general.kill_switch_on") : t("general.kill_switch_off")
           }
         >
           <KillSwitchButton scope="global" on={settings.factory.killSwitch} size="xs" />
         </SettingRow>
         <UpdateModeSetting />
       </SettingsSection>
-      <SettingsSection
-        title="Worktrees"
-        description="Archiving a session removes its worktree unless it has uncommitted changes. Branches and checkpoints are kept, and a cleaned-up worktree is recreated when you message the session again."
-      >
-        <SettingRow
-          label="Clean up inactive worktrees"
-          help="Skips sessions with an open pull request and worktrees with uncommitted changes."
-        >
+      <SettingsSection title={t("settings.section.worktrees")} description={t("worktrees.help")}>
+        <SettingRow label={t("general.clean_worktrees")} help={t("general.clean_worktrees_help")}>
           <Switch
             checked={settings.worktrees.cleanup}
             onCheckedChange={(v) => update({ worktrees: { cleanup: v } })}
           />
         </SettingRow>
-        <SettingRow label="Inactive for" help="Days without activity before cleanup.">
+        <SettingRow label={t("general.inactive_for")} help={t("general.inactive_help")}>
           <div className="flex items-baseline gap-2 text-xs text-muted-foreground">
             <NumberField
               min={1}
               max={365}
-              aria-label="Days before cleanup"
+              aria-label={t("settings.general.daysAria")}
               disabled={!settings.worktrees.cleanup}
               value={settings.worktrees.afterDays}
               onChange={(afterDays) => update({ worktrees: { afterDays } })}
               wrapperClassName="w-20"
               className="h-8 text-xs"
             />
-            days
+            {t("general.days")}
           </div>
         </SettingRow>
       </SettingsSection>
@@ -140,22 +126,34 @@ export function GeneralSettings() {
   );
 }
 
-const roles: { role: Role; label: string; help: string }[] = [
-  { role: "orchestrator", label: "Orchestrator", help: "Your front door across projects." },
-  { role: "pm", label: "Project managers", help: "Triage, planning and follow-up per project." },
-  { role: "agent", label: "Agent sessions", help: "Default for new coding sessions." },
-];
-
 export function ProviderSettings() {
   const { settings, update } = useSettings();
+  const { t } = useTranslation();
   const providers = useSnapshotData((s) => s.runner.providers, []);
   // The same checks as the setup checklist, so the two screens never disagree.
   const checks = useSetupStatus({ staleTime: 60_000 }).data?.checks;
+  const roles: { role: Role; label: string; help: string }[] = [
+    {
+      role: "orchestrator",
+      label: t("providers.roles.orchestrator.label"),
+      help: t("providers.roles.orchestrator.help"),
+    },
+    {
+      role: "pm",
+      label: t("providers.roles.pm.label"),
+      help: t("providers.roles.pm.help"),
+    },
+    {
+      role: "agent",
+      label: t("providers.roles.agent.label"),
+      help: t("providers.roles.agent.help"),
+    },
+  ];
   return (
     <>
       <SettingsSection
-        title="Installed providers"
-        description="Detected on this machine and reused with their own logins."
+        title={t("providers.installed.title")}
+        description={t("providers.installed.description")}
       >
         {providers.map((p) => {
           const availability = providerAvailability(p.id, checks);
@@ -165,7 +163,12 @@ export function ProviderSettings() {
               label={p.displayName}
               help={
                 availability.ready
-                  ? `${p.models.length} models · ${Object.entries(p.capabilities).filter(([, v]) => v).length} capabilities`
+                  ? t("providers.installed.summary", {
+                      models: String(p.models.length),
+                      capabilities: String(
+                        Object.entries(p.capabilities).filter(([, v]) => v).length,
+                      ),
+                    })
                   : (availability.detail ?? undefined)
               }
             >
@@ -179,7 +182,7 @@ export function ProviderSettings() {
                       : "bg-status-waiting/12 text-status-waiting",
                   )}
                 >
-                  {availability.ready ? "Ready" : availability.reason}
+                  {availability.ready ? t("providers.installed.ready") : availability.reason}
                 </span>
               </div>
             </SettingRow>
@@ -187,8 +190,8 @@ export function ProviderSettings() {
         })}
       </SettingsSection>
       <SettingsSection
-        title="Defaults per role"
-        description="Each role can run on any provider. Changing the provider of the orchestrator or of project managers starts a fresh conversation for them on their next message."
+        title={t("providers.defaults.title")}
+        description={t("providers.defaults.description")}
       >
         {roles.map(({ role, label, help }) => {
           const current = settings.providers[role];
@@ -199,7 +202,7 @@ export function ProviderSettings() {
                 <ModelPicker
                   providers={providers}
                   align="end"
-                  placeholder="Auto"
+                  placeholder={t("providers.defaults.auto_placeholder")}
                   value={
                     auto
                       ? null
@@ -216,7 +219,7 @@ export function ProviderSettings() {
                         close();
                       }}
                     >
-                      Auto: the first ready provider and its default model
+                      {t("providers.defaults.auto_footer")}
                     </PickerFooterChoice>
                   )}
                 />
@@ -224,10 +227,7 @@ export function ProviderSettings() {
             </SettingRow>
           );
         })}
-        <SettingRow
-          label="Switch provider automatically when a limit is hit"
-          help="When the orchestrator's or a project manager's provider reaches its usage limit, CodeDen moves them to another ready provider, sends your message again and says so in their chat and the inbox. They move back once the limit has reset. Off: the turn fails and waits for you."
-        >
+        <SettingRow label={t("providers.auto_switch.label")} help={t("providers.auto_switch.help")}>
           <Switch
             checked={settings.providers.autoSwitchOnLimit}
             onCheckedChange={(v) => update({ providers: { autoSwitchOnLimit: v } })}
@@ -243,10 +243,11 @@ export function ProviderSettings() {
 
 export function AutonomySettings() {
   const { settings, update } = useSettings();
+  const { t } = useTranslation();
   return (
     <SettingsSection
-      title="Default permissions"
-      description="From Read-only to Full, mapped onto each provider's native enforcement. Override per project, per session and per automation."
+      title={t("autonomy.default_permissions.title")}
+      description={t("autonomy.default_permissions.description")}
     >
       <div className="grid gap-2 p-3">
         {(Object.keys(AUTONOMY) as (keyof typeof AUTONOMY)[]).map((level) => {
@@ -265,24 +266,25 @@ export function AutonomySettings() {
               <a.icon className={cn("mt-0.5 size-4", a.tone)} />
               <span>
                 <span className="block text-[13.5px] font-medium">
-                  {a.label}
+                  {t(`autonomy.level.${level}`)}
                   {level === "auto" && (
                     <span className="ml-2 text-2xs font-normal text-muted-foreground">
-                      recommended
+                      {t("autonomy.default_permissions.recommended")}
                     </span>
                   )}
                 </span>
-                <span className="block text-2xs text-muted-foreground">{a.description}</span>
+                <span className="block text-2xs text-muted-foreground">
+                  {t(`autonomy.description.${level}`)}
+                </span>
               </span>
             </button>
           );
         })}
       </div>
-      <SettingRow
-        label="Risky actions"
-        help="Writes outside the worktree, force pushes, deleting branches, global installs, unlisted network hosts and secrets access always go to your inbox in Auto."
-      >
-        <span className="text-2xs text-muted-foreground">Always ask</span>
+      <SettingRow label={t("autonomy.risky_actions.label")} help={t("autonomy.risky_actions.help")}>
+        <span className="text-2xs text-muted-foreground">
+          {t("autonomy.risky_actions.always_ask")}
+        </span>
       </SettingRow>
     </SettingsSection>
   );
@@ -290,30 +292,35 @@ export function AutonomySettings() {
 
 export function UtilitySettings() {
   const { settings, update } = useSettings();
+  const { t } = useTranslation();
   const providers = useSnapshotData((s) => s.runner.providers, []);
   const jobs = [
-    ["followups", "Follow-up suggestions", "When the agent didn't suggest any itself."],
-    ["sessionTitles", "Session titles", "Short titles from the first message."],
-    ["noticeSummaries", "Notice summaries", "One-line summaries in PM wake-ups."],
+    ["followups", t("utility.jobs.followups.label"), t("utility.jobs.followups.help")],
+    ["sessionTitles", t("utility.jobs.sessionTitles.label"), t("utility.jobs.sessionTitles.help")],
+    [
+      "noticeSummaries",
+      t("utility.jobs.noticeSummaries.label"),
+      t("utility.jobs.noticeSummaries.help"),
+    ],
     [
       "handoffSummaries",
-      "Handoff summaries",
-      "What a session did, in the brief of a handoff. Off: its last reply.",
+      t("utility.jobs.handoffSummaries.label"),
+      t("utility.jobs.handoffSummaries.help"),
     ],
   ] as const;
   const utilityAuto = settings.utilityModel.provider === "auto";
   return (
     <SettingsSection
-      title="Utility model"
-      description="One small, cheap model for side jobs. Runs through an installed provider, no extra API key. It also writes read-aloud TL;DRs, chosen in Voice."
+      title={t("utility.section.title")}
+      description={t("utility.section.description")}
     >
-      <SettingRow label="Model">
+      <SettingRow label={t("utility.model.label")}>
         <div className="rounded-lg border border-border px-1 py-0.5">
           <ModelPicker
             providers={providers}
             align="end"
             effort={false}
-            placeholder="Auto (smallest available)"
+            placeholder={t("utility.model.auto_placeholder")}
             value={
               utilityAuto
                 ? null
@@ -334,7 +341,7 @@ export function UtilitySettings() {
                   close();
                 }}
               >
-                Auto: the smallest available model
+                {t("utility.model.auto_footer")}
               </PickerFooterChoice>
             )}
           />

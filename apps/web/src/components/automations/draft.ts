@@ -10,6 +10,7 @@ import {
 } from "@codeden/contracts";
 import type { CreateAutomationInput } from "@/lib/api/automations-api";
 import { cronError } from "@/lib/cron";
+import { t, useLocaleStore } from "@/stores/locale";
 import { actionText } from "./action-editor";
 
 /** What the automation editor edits: everything but the id, switch and history. */
@@ -103,17 +104,23 @@ export function draftFromAutomation(a: Automation): AutomationDraft {
 
 /** Why the draft cannot be saved yet, in plain words; empty when it can. */
 export function draftProblems(d: AutomationDraft, timezone: string): string[] {
+  const locale = useLocaleStore.getState().locale;
   const out: string[] = [];
-  if (!d.name.trim()) out.push("Give it a name.");
+  if (!d.name.trim()) out.push(t("automationsMore.draft.needName", locale));
   if (d.trigger.type === "cron") {
     const tz = d.trigger.timezone || timezone;
-    if (cronError(d.trigger.expression.trim(), tz)) out.push("Fix the schedule.");
+    if (cronError(d.trigger.expression.trim(), tz))
+      out.push(t("automationsMore.draft.fixSchedule", locale));
   }
   if (d.action.type !== "triage" && !actionText(d.action).trim()) {
-    out.push(d.action.type === "start_session" ? "Write the prompt." : "Write the message.");
+    out.push(
+      d.action.type === "start_session"
+        ? t("automationsMore.draft.writePrompt", locale)
+        : t("automationsMore.draft.writeMessage", locale),
+    );
   }
   if (d.action.type === "triage" && d.trigger.type !== "event") {
-    out.push("Triage runs when an issue event happens.");
+    out.push(t("automationsMore.draft.triageEvent", locale));
   }
   return out;
 }

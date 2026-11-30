@@ -3,6 +3,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { platform } from "@/lib/platform";
+import { useTranslation } from "@/stores/locale";
 
 /**
  * How to get notifications back once they are blocked, by what this platform can do: the
@@ -20,6 +21,7 @@ function blockedHelp(osIntegration: boolean): string {
  * all; the row says so instead of pointing at a permission the browser won't grant there.
  */
 export function NotificationsRow() {
+  const { t } = useTranslation();
   const [permission, setPermission] = useState(platform.notificationPermission());
   const insecure = typeof window !== "undefined" && window.isSecureContext === false;
   const unavailable = permission !== "granted" && insecure && !platform.capabilities.osIntegration;
@@ -27,8 +29,8 @@ export function NotificationsRow() {
     const next = platform.notificationPermission();
     setPermission(next);
     if (next === "denied") {
-      toast("Notifications are still blocked", {
-        description: "If you just allowed them, reload the page.",
+      toast(t("setup.notifications.blockedTitle"), {
+        description: t("setup.notifications.blockedHelp"),
       });
     }
   };
@@ -36,7 +38,7 @@ export function NotificationsRow() {
     <div className="flex items-center gap-3 px-4 py-3.5" data-testid="setup-notifications">
       <BellRing className="size-4 shrink-0 text-muted-foreground" />
       <div className="min-w-0 flex-1">
-        <div className="text-[13.5px] font-medium">Browser notifications</div>
+        <div className="text-[13.5px] font-medium">{t("setup.notifications.title")}</div>
         <div className="text-2xs text-muted-foreground">
           {unavailable
             ? "Browsers only allow notifications on secure pages, and this one is plain http. Open CodeDen on the computer that runs it to get them."
@@ -47,13 +49,15 @@ export function NotificationsRow() {
       </div>
       {permission === "granted" ? (
         <span className="flex items-center gap-1 text-2xs text-status-done">
-          <Check className="size-3" /> Allowed
+          <Check className="size-3" /> {t("setup.notifications.allowed")}
         </span>
       ) : unavailable ? (
-        <span className="text-2xs text-muted-foreground">Unavailable</span>
+        <span className="text-2xs text-muted-foreground">
+          {t("setup.notifications.unavailable")}
+        </span>
       ) : permission === "denied" ? (
         <Button size="sm" variant="outline" onClick={checkAgain}>
-          <RotateCw /> Check again
+          <RotateCw /> {t("setup.notifications.checkAgain")}
         </Button>
       ) : (
         <Button
@@ -62,7 +66,7 @@ export function NotificationsRow() {
           disabled={permission === "unsupported"}
           onClick={async () => setPermission(await platform.requestNotificationPermission())}
         >
-          Allow
+          {t("setup.notifications.allow")}
         </Button>
       )}
     </div>

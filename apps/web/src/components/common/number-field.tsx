@@ -1,6 +1,7 @@
 import { type ComponentProps, useId, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 
 /** What the text in a number field holds. */
 export type ParsedNumber =
@@ -77,6 +78,7 @@ type Message = { text: string; error: boolean };
  * It selects its text on focus, so typing replaces it, and asks phones for a number keyboard.
  */
 export function NumberField(props: NumberFieldProps) {
+  const { t } = useTranslation();
   const {
     value,
     min,
@@ -109,7 +111,7 @@ export function NumberField(props: NumberFieldProps) {
   };
   const show = (n: number) => formatNumber(n, decimal);
   const needsNumber: Message = {
-    text: decimal ? "Enter a number." : "Enter a whole number.",
+    text: decimal ? t("common.number.enterNumber") : t("common.number.enterWholeNumber"),
     error: true,
   };
 
@@ -153,10 +155,10 @@ export function NumberField(props: NumberFieldProps) {
       }
       const why =
         parsed.kind === "empty"
-          ? "It needs a number"
+          ? t("common.number.needsNumber")
           : decimal
-            ? "That isn't a number"
-            : "That isn't a whole number";
+            ? t("common.number.notANumber")
+            : t("common.number.notAWholeNumber");
       setMessage({
         text:
           back === null ? `${why}, so it's empty again.` : `${why}, so it's back to ${show(back)}.`,

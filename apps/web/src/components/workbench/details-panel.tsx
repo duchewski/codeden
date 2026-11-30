@@ -9,8 +9,9 @@ import { Switch } from "@/components/ui/switch";
 import { SessionCostText } from "@/components/usage/session-cost";
 import { useCompactSession } from "@/lib/compact-session";
 import { forkOriginLabel, forkOriginText } from "@/lib/fork-origin";
-import { ago, compact, duration, statusLabel } from "@/lib/format";
+import { ago, compact, duration } from "@/lib/format";
 import { useSession } from "@/lib/queries";
+import { useTranslation } from "@/stores/locale";
 import { useTranscriptsStore } from "@/stores/transcripts";
 import { useVoiceStore } from "@/stores/voice";
 import { LoadedConfig } from "./loaded-config";
@@ -149,6 +150,7 @@ function ContextWindow({ session }: { session: Session }) {
 
 /** Session metadata, usage and what's loaded into its context (§8.4, §12.4). */
 export function DetailsPanel({ session }: { session: Session }) {
+  const { t } = useTranslation();
   const muted = useVoiceStore((s) => Boolean(s.muted[session.id]));
   const setMuted = useVoiceStore((s) => s.setMuted);
 
@@ -156,7 +158,7 @@ export function DetailsPanel({ session }: { session: Session }) {
     <div className="h-full space-y-5 overflow-y-auto p-4 scroll-thin">
       <section className="divide-y divide-border/60">
         <Row label="Status">
-          {statusLabel[session.status]}
+          {t(`status.${session.status}`)}
           {session.progress && (
             <span className="block text-2xs text-muted-foreground">{session.progress.text}</span>
           )}

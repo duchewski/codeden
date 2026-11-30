@@ -11,6 +11,7 @@ import {
 import { formatCombo, isTyping, matchesCombo, SHORTCUTS, type ShortcutId } from "@/lib/shortcuts";
 import { useComposerStore } from "@/stores/composer";
 import { type RightTab, useLayoutStore } from "@/stores/layout";
+import { useTranslation } from "@/stores/locale";
 import { useThemeStore } from "@/stores/theme";
 import { useUiStore } from "@/stores/ui";
 
@@ -21,6 +22,16 @@ const tabs: Record<string, RightTab> = {
   tab4: "terminal",
   tab5: "github",
   tab6: "details",
+};
+
+const groups = ["General", "Navigation", "Panels", "Composer"] as const;
+
+/** The SHORTCUTS group ids are stable; the headings shown for them are translated. */
+const GROUP_KEYS: Record<(typeof groups)[number], string> = {
+  General: "shell.shortcuts.groupGeneral",
+  Navigation: "shell.shortcuts.groupNavigation",
+  Panels: "shell.shortcuts.groupPanels",
+  Composer: "shell.shortcuts.groupComposer",
 };
 
 /** Bind app-wide shortcuts. Composer-only shortcuts are handled in the composer. */
@@ -61,13 +72,13 @@ export function useGlobalShortcuts() {
 
 /** A grouped list of shortcuts, used by the dialog and Settings. */
 export function ShortcutList() {
-  const groups = ["General", "Navigation", "Panels", "Composer"] as const;
+  const { t } = useTranslation();
   return (
     <div className="grid gap-5 sm:grid-cols-2">
       {groups.map((g) => (
         <div key={g}>
           <div className="mb-1.5 text-2xs font-medium tracking-wider text-muted-foreground uppercase">
-            {g}
+            {t(GROUP_KEYS[g])}
           </div>
           <div className="divide-y divide-border rounded-lg border border-border">
             {SHORTCUTS.filter((s) => s.group === g).map((s) => (
@@ -84,14 +95,15 @@ export function ShortcutList() {
 }
 
 export function ShortcutsDialog() {
+  const { t } = useTranslation();
   const open = useUiStore((s) => s.shortcutsOpen);
   const setOpen = useUiStore((s) => s.setShortcutsOpen);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>Keyboard shortcuts</DialogTitle>
-          <DialogDescription>Everything important is one keystroke away.</DialogDescription>
+          <DialogTitle>{t("shell.shortcuts.title")}</DialogTitle>
+          <DialogDescription>{t("shell.shortcuts.description")}</DialogDescription>
         </DialogHeader>
         <ShortcutList />
       </DialogContent>

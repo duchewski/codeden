@@ -16,10 +16,12 @@ import { Button } from "@/components/ui/button";
 import { useClient } from "@/lib/api";
 import { copyWithFeedback } from "@/lib/copy";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import { Markdown } from "../markdown";
 
 /** A proposed plan, clipped when long, with copy and expand. */
 export function PlanCard({ item }: { item: ItemOf<"plan"> }) {
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const long = item.text.length > 700;
   return (
@@ -27,7 +29,7 @@ export function PlanCard({ item }: { item: ItemOf<"plan"> }) {
       <div className="flex items-center gap-2 border-b border-border px-3.5 py-2">
         <ClipboardList className="size-4 text-primary" />
         <span className="text-2xs font-semibold tracking-wider text-muted-foreground uppercase">
-          Plan
+          {t("thread.plan.title")}
         </span>
         <Button
           variant="ghost"
@@ -35,7 +37,7 @@ export function PlanCard({ item }: { item: ItemOf<"plan"> }) {
           className="ml-auto text-muted-foreground"
           onClick={() => void copyWithFeedback(item.text, "Plan copied")}
         >
-          Copy
+          {t("thread.plan.copy")}
         </Button>
       </div>
       <div className={cn("relative px-4 py-3", long && !expanded && "max-h-64 overflow-hidden")}>
@@ -50,7 +52,7 @@ export function PlanCard({ item }: { item: ItemOf<"plan"> }) {
           onClick={() => setExpanded((v) => !v)}
           className="w-full border-t border-border py-1.5 text-2xs text-muted-foreground hover:text-foreground"
         >
-          {expanded ? "Collapse plan" : "Expand plan"}
+          {expanded ? t("thread.plan.collapse") : t("thread.plan.expand")}
         </button>
       )}
     </div>
@@ -59,15 +61,16 @@ export function PlanCard({ item }: { item: ItemOf<"plan"> }) {
 
 /** The agent's todo list with progress. */
 export function TodoCard({ item }: { item: ItemOf<"todo_list"> }) {
-  const done = item.todos.filter((t) => t.status === "completed").length;
+  const { t } = useTranslation();
+  const done = item.todos.filter((todo) => todo.status === "completed").length;
   const pct = item.todos.length ? (done / item.todos.length) * 100 : 0;
   return (
     <div className="rounded-xl border border-border bg-card px-3.5 py-3">
       <div className="mb-2.5 flex items-center gap-2">
         <ListTodo className="size-4 text-muted-foreground" />
-        <span className="text-[13px] font-medium">Todos</span>
+        <span className="text-[13px] font-medium">{t("thread.todos.title")}</span>
         <span className="ml-auto text-2xs text-muted-foreground tabular-nums">
-          {done}/{item.todos.length} done
+          {done}/{item.todos.length} {t("thread.todos.done")}
         </span>
       </div>
       <div className="mb-2.5 h-1 overflow-hidden rounded-full bg-muted">
@@ -126,6 +129,7 @@ export function NoticeCard({ item }: { item: ItemOf<"notice"> }) {
 
 /** Inline error with a retry when the provider says it may succeed. */
 export function ErrorCard({ item, sessionId }: { item: ItemOf<"error">; sessionId: string }) {
+  const { t } = useTranslation();
   const client = useClient();
   const retry = useMutation({
     mutationFn: () =>
@@ -150,7 +154,7 @@ export function ErrorCard({ item, sessionId }: { item: ItemOf<"error">; sessionI
             onClick={() => retry.mutate()}
             disabled={retry.isPending}
           >
-            <RotateCcw /> Retry
+            <RotateCcw /> {t("common.retry")}
           </Button>
         )}
       </div>

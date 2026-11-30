@@ -8,20 +8,32 @@ import type {
 } from "@codeden/contracts";
 import { describeCron } from "@/lib/cron";
 import type { Tone } from "@/lib/format";
+import { type Locale, t as translate, useLocaleStore } from "@/stores/locale";
+
+/**
+ * Labels resolve at call time, never at module load: LanguagePicker can change the locale without
+ * a page reload. Capturing `useLocaleStore.getState().locale` in a module-level constant would freeze
+ * every label at the language that happened to be active on first import. React callers pass the
+ * locale from `useTranslation()` (which also subscribes them to changes); non-React helpers can omit
+ * it and read the store at call time.
+ */
+const currentLocale = (): Locale => useLocaleStore.getState().locale;
 
 /** Plain names of the events an automation can react to (§10), read after "When". */
-export const EVENT_LABEL: Record<AutomationEventName, string> = {
-  "session.finished": "A session finishes its work",
-  "session.failed": "A session fails",
-  "session.needs_input": "A session is waiting on you",
-  "pr.opened": "A pull request is opened",
-  "pr.merged": "A pull request is merged",
-  "pr.checks_failed": "A pull request's checks fail",
-  "pr.review_requested": "A review is requested on a pull request",
-  "issue.opened": "An issue is opened",
-  "issue.labeled": "An issue is labelled",
-  "issue.commented": "Someone comments on an issue",
-};
+export function EVENT_LABEL(locale: Locale = currentLocale()): Record<AutomationEventName, string> {
+  return {
+    "session.finished": translate("automationsMore.meta.event.sessionFinished", locale),
+    "session.failed": translate("automationsMore.meta.event.sessionFailed", locale),
+    "session.needs_input": translate("automationsMore.meta.event.sessionNeedsInput", locale),
+    "pr.opened": translate("automationsMore.meta.event.prOpened", locale),
+    "pr.merged": translate("automationsMore.meta.event.prMerged", locale),
+    "pr.checks_failed": translate("automationsMore.meta.event.prChecksFailed", locale),
+    "pr.review_requested": translate("automationsMore.meta.event.prReviewRequested", locale),
+    "issue.opened": translate("automationsMore.meta.event.issueOpened", locale),
+    "issue.labeled": translate("automationsMore.meta.event.issueLabeled", locale),
+    "issue.commented": translate("automationsMore.meta.event.issueCommented", locale),
+  };
+}
 
 /** A `{{placeholder}}` the prompt can use, with what it becomes. */
 export interface Placeholder {
@@ -29,110 +41,222 @@ export interface Placeholder {
   label: string;
 }
 
-const ALWAYS: Placeholder[] = [
-  { token: "{{project.name}}", label: "Project name" },
-  { token: "{{date}}", label: "Today's date" },
-  { token: "{{time}}", label: "Time of the run" },
-];
-const ISSUE: Placeholder[] = [
-  { token: "{{issue.number}}", label: "Issue number" },
-  { token: "{{issue.title}}", label: "Issue title" },
-  { token: "{{issue.url}}", label: "Issue link" },
-  { token: "{{issue.author}}", label: "Issue author" },
-  { token: "{{issue.labels}}", label: "Issue labels" },
-  { token: "{{issue.body}}", label: "Issue text" },
-];
-const COMMENT: Placeholder[] = [
-  { token: "{{comment.author}}", label: "Comment author" },
-  { token: "{{comment.body}}", label: "Comment text" },
-  { token: "{{comment.url}}", label: "Comment link" },
-];
-const PR: Placeholder[] = [
-  { token: "{{pr.number}}", label: "PR number" },
-  { token: "{{pr.title}}", label: "PR title" },
-  { token: "{{pr.url}}", label: "PR link" },
-  { token: "{{pr.branch}}", label: "PR branch" },
-  { token: "{{pr.base}}", label: "PR base branch" },
-  { token: "{{pr.failedChecks}}", label: "Failed checks" },
-  { token: "{{pr.reviewers}}", label: "Requested reviewers" },
-];
-const SESSION: Placeholder[] = [
-  { token: "{{session.id}}", label: "Session id" },
-  { token: "{{session.purpose}}", label: "Session purpose" },
-  { token: "{{session.workKey}}", label: "Session work key" },
-  { token: "{{session.summary}}", label: "Session summary" },
-  { token: "{{session.outcome}}", label: "Session outcome" },
-];
-
 /** Placeholders a trigger fills: always the project and date, plus the event's fields. */
-export function placeholdersFor(t: AutomationTrigger): { group: string; items: Placeholder[] }[] {
-  const groups = [{ group: "Always", items: ALWAYS }];
+export function placeholdersFor(
+  t: AutomationTrigger,
+  locale: Locale = currentLocale(),
+): { group: string; items: Placeholder[] }[] {
+  const always: Placeholder[] = [
+    {
+      token: "{{project.name}}",
+      label: translate("automationsMore.meta.placeholder.projectName", locale),
+    },
+    { token: "{{date}}", label: translate("automationsMore.meta.placeholder.todayDate", locale) },
+    { token: "{{time}}", label: translate("automationsMore.meta.placeholder.runTime", locale) },
+  ];
+  const issue: Placeholder[] = [
+    {
+      token: "{{issue.number}}",
+      label: translate("automationsMore.meta.placeholder.issueNumber", locale),
+    },
+    {
+      token: "{{issue.title}}",
+      label: translate("automationsMore.meta.placeholder.issueTitle", locale),
+    },
+    {
+      token: "{{issue.url}}",
+      label: translate("automationsMore.meta.placeholder.issueLink", locale),
+    },
+    {
+      token: "{{issue.author}}",
+      label: translate("automationsMore.meta.placeholder.issueAuthor", locale),
+    },
+    {
+      token: "{{issue.labels}}",
+      label: translate("automationsMore.meta.placeholder.issueLabels", locale),
+    },
+    {
+      token: "{{issue.body}}",
+      label: translate("automationsMore.meta.placeholder.issueText", locale),
+    },
+  ];
+  const comment: Placeholder[] = [
+    {
+      token: "{{comment.author}}",
+      label: translate("automationsMore.meta.placeholder.commentAuthor", locale),
+    },
+    {
+      token: "{{comment.body}}",
+      label: translate("automationsMore.meta.placeholder.commentText", locale),
+    },
+    {
+      token: "{{comment.url}}",
+      label: translate("automationsMore.meta.placeholder.commentLink", locale),
+    },
+  ];
+  const pr: Placeholder[] = [
+    {
+      token: "{{pr.number}}",
+      label: translate("automationsMore.meta.placeholder.prNumber", locale),
+    },
+    { token: "{{pr.title}}", label: translate("automationsMore.meta.placeholder.prTitle", locale) },
+    { token: "{{pr.url}}", label: translate("automationsMore.meta.placeholder.prLink", locale) },
+    {
+      token: "{{pr.branch}}",
+      label: translate("automationsMore.meta.placeholder.prBranch", locale),
+    },
+    {
+      token: "{{pr.base}}",
+      label: translate("automationsMore.meta.placeholder.prBaseBranch", locale),
+    },
+    {
+      token: "{{pr.failedChecks}}",
+      label: translate("automationsMore.meta.placeholder.failedChecks", locale),
+    },
+    {
+      token: "{{pr.reviewers}}",
+      label: translate("automationsMore.meta.placeholder.requestedReviewers", locale),
+    },
+  ];
+  const session: Placeholder[] = [
+    {
+      token: "{{session.id}}",
+      label: translate("automationsMore.meta.placeholder.sessionId", locale),
+    },
+    {
+      token: "{{session.purpose}}",
+      label: translate("automationsMore.meta.placeholder.sessionPurpose", locale),
+    },
+    {
+      token: "{{session.workKey}}",
+      label: translate("automationsMore.meta.placeholder.sessionWorkKey", locale),
+    },
+    {
+      token: "{{session.summary}}",
+      label: translate("automationsMore.meta.placeholder.sessionSummary", locale),
+    },
+    {
+      token: "{{session.outcome}}",
+      label: translate("automationsMore.meta.placeholder.sessionOutcome", locale),
+    },
+  ];
+
+  const groups = [
+    {
+      group: translate("automations.meta.placeholderGroup.always", locale),
+      items: always,
+    },
+  ];
   if (t.type !== "event") return groups;
-  if (t.event.startsWith("issue.")) groups.push({ group: "Issue", items: ISSUE });
-  if (t.event === "issue.commented") groups.push({ group: "Comment", items: COMMENT });
-  if (t.event.startsWith("pr.")) groups.push({ group: "Pull request", items: PR });
-  if (t.event.startsWith("session.")) groups.push({ group: "Session", items: SESSION });
+  if (t.event.startsWith("issue."))
+    groups.push({
+      group: translate("automations.meta.placeholderGroup.issue", locale),
+      items: issue,
+    });
+  if (t.event === "issue.commented")
+    groups.push({
+      group: translate("automations.meta.placeholderGroup.comment", locale),
+      items: comment,
+    });
+  if (t.event.startsWith("pr."))
+    groups.push({
+      group: translate("automations.meta.placeholderGroup.pullRequest", locale),
+      items: pr,
+    });
+  if (t.event.startsWith("session."))
+    groups.push({
+      group: translate("automations.meta.placeholderGroup.session", locale),
+      items: session,
+    });
   return groups;
 }
 
 /** "Every Monday at 03:00", "When a pull request is opened", "Only when you run it". */
-export function describeTrigger(t: AutomationTrigger): string {
-  if (t.type === "manual") return "Only when you run it";
-  if (t.type === "event") return `When ${EVENT_LABEL[t.event].toLowerCase()}`;
+export function describeTrigger(t: AutomationTrigger, locale: Locale = currentLocale()): string {
+  if (t.type === "manual") return translate("automations.meta.trigger.manual", locale);
+  if (t.type === "event")
+    return `${translate("automationsMore.meta.whenPrefix", locale)}${EVENT_LABEL(locale)[t.event].toLowerCase()}`;
   return describeCron(t.expression);
 }
 
-export const ACTION_LABEL: Record<Automation["action"]["type"], string> = {
-  start_session: "Start an agent session",
-  message_pm: "Message the PM",
-  triage: "Triage the issue",
-};
+export function ACTION_LABEL(
+  locale: Locale = currentLocale(),
+): Record<Automation["action"]["type"], string> {
+  return {
+    start_session: translate("automations.meta.action.agent", locale),
+    message_pm: translate("automations.meta.action.pm", locale),
+    triage: translate("automations.meta.action.triage", locale),
+  };
+}
 
-export const OVERLAP_LABEL: Record<OverlapPolicy, string> = {
-  "skip-if-running": "Skip if running",
-  queue: "Queue behind",
-  "run-anyway": "Run anyway",
-};
+export function OVERLAP_LABEL(locale: Locale = currentLocale()): Record<OverlapPolicy, string> {
+  return {
+    "skip-if-running": translate("automations.meta.overlap.skip", locale),
+    queue: translate("automations.meta.overlap.queue", locale),
+    "run-anyway": translate("automations.meta.overlap.run", locale),
+  };
+}
 
-export const OVERLAP_HELP: Record<OverlapPolicy, string> = {
-  "skip-if-running": "A trigger while matching work runs is recorded as skipped and the PM told.",
-  queue: "The new run waits and starts when the running work finishes.",
-  "run-anyway": "Starts alongside the running work.",
-};
+export function OVERLAP_HELP(locale: Locale = currentLocale()): Record<OverlapPolicy, string> {
+  return {
+    "skip-if-running": translate("automationsMore.meta.overlapHelp.skipIfRunning", locale),
+    queue: translate("automationsMore.meta.overlapHelp.queue", locale),
+    "run-anyway": translate("automationsMore.meta.overlapHelp.runAnyway", locale),
+  };
+}
 
-export const SOURCE_LABEL: Record<Automation["source"], string> = {
-  builtin: "Built in",
-  global_file: "From file",
-  project_file: "From file",
-  database: "CodeDen",
-};
+export function SOURCE_LABEL(
+  locale: Locale = currentLocale(),
+): Record<Automation["source"], string> {
+  return {
+    builtin: translate("automationsMore.meta.source.builtin", locale),
+    global_file: translate("automationsMore.meta.source.fromFile", locale),
+    project_file: translate("automationsMore.meta.source.fromFile", locale),
+    database: "CodeDen",
+  };
+}
 
-export const RUN_STATUS: Record<AutomationRunStatus, { label: string; tone: Tone }> = {
-  queued: { label: "Queued", tone: "idle" },
-  running: { label: "Running", tone: "running" },
-  completed: { label: "Completed", tone: "done" },
-  failed: { label: "Failed", tone: "failed" },
-  skipped: { label: "Skipped", tone: "waiting" },
-  cancelled: { label: "Cancelled", tone: "idle" },
-};
+export function RUN_STATUS(
+  locale: Locale = currentLocale(),
+): Record<AutomationRunStatus, { label: string; tone: Tone }> {
+  return {
+    queued: { label: translate("automations.meta.runStatus.queued", locale), tone: "idle" },
+    running: { label: translate("automations.meta.runStatus.running", locale), tone: "running" },
+    completed: {
+      label: translate("automationsMore.meta.runStatus.completed", locale),
+      tone: "done",
+    },
+    failed: { label: translate("automations.meta.runStatus.failed", locale), tone: "failed" },
+    skipped: { label: translate("automations.meta.runStatus.skipped", locale), tone: "waiting" },
+    cancelled: { label: translate("automations.meta.runStatus.cancelled", locale), tone: "idle" },
+  };
+}
 
-export const SKIP_REASON: Record<NonNullable<AutomationRun["skipReason"]>, string> = {
-  overlap: "Previous run still going",
-  concurrency: "Concurrency cap reached",
-  quiet_hours: "Inside quiet hours",
-  daily_cap: "Daily maximum reached",
-  disabled: "Automation was off",
-  skipped_by_pm: "Skipped ahead of time",
-  conflict_skip: "Skipped on conflict",
-  factory_intake: "The factory loop owns intake",
-};
+export function SKIP_REASON(
+  locale: Locale = currentLocale(),
+): Record<NonNullable<AutomationRun["skipReason"]>, string> {
+  return {
+    overlap: translate("automationsMore.meta.skipReason.overlap", locale),
+    concurrency: translate("automationsMore.meta.skipReason.concurrency", locale),
+    quiet_hours: translate("automationsMore.meta.skipReason.quietHours", locale),
+    daily_cap: translate("automationsMore.meta.skipReason.dailyCap", locale),
+    disabled: translate("automationsMore.meta.skipReason.disabled", locale),
+    skipped_by_pm: translate("automationsMore.meta.skipReason.skippedByPm", locale),
+    conflict_skip: translate("automationsMore.meta.skipReason.conflictSkip", locale),
+    factory_intake: translate("automationsMore.meta.skipReason.factoryIntake", locale),
+  };
+}
 
-export const TRIGGERED_BY: Record<AutomationRun["triggeredBy"], string> = {
-  cron: "Schedule",
-  event: "Event",
-  manual: "Manual",
-  catch_up: "Catch-up",
-};
+export function TRIGGERED_BY(
+  locale: Locale = currentLocale(),
+): Record<AutomationRun["triggeredBy"], string> {
+  return {
+    cron: translate("automationsMore.meta.triggeredBy.cron", locale),
+    event: translate("automationsMore.meta.triggeredBy.event", locale),
+    manual: translate("automationsMore.meta.triggeredBy.manual", locale),
+    catch_up: translate("automationsMore.meta.triggeredBy.catchUp", locale),
+  };
+}
 
 /** Session-run actions with provider settings (the others run in the PM's chat). */
 export function isSessionAction(

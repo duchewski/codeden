@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useTranslation } from "@/stores/locale";
 
 /**
  * Top bar of the New session draft, laid out like a session's: the project, "New session", and
@@ -23,6 +24,7 @@ export function NewSessionHeader({
   onWorkKey: (key: string) => void;
 }) {
   const key = workKey.trim();
+  const { t } = useTranslation();
   return (
     <header className="@container flex h-12 shrink-0 items-center gap-2.5 border-b border-border px-4">
       <MobileNavButton />
@@ -35,8 +37,10 @@ export function NewSessionHeader({
         >
           {project.name} <span className="text-muted-foreground/50">/</span>
         </Link>
-        <h1 className="min-w-0 truncate text-[14px] font-medium">New session</h1>
-        <span className="shrink-0 text-2xs text-muted-foreground">Not started</span>
+        <h1 className="min-w-0 truncate text-[14px] font-medium">{t("shell.session.newTitle")}</h1>
+        <span className="shrink-0 text-2xs text-muted-foreground">
+          {t("shell.session.notStarted")}
+        </span>
       </div>
       {key && (
         <span

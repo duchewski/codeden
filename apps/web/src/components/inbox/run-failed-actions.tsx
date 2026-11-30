@@ -11,16 +11,18 @@ import { Button } from "@/components/ui/button";
 import { useClient } from "@/lib/api";
 import { ApiRequestError } from "@/lib/api/http";
 import { useSession, useSetupStatus, useSnapshotData } from "@/lib/queries";
+import { useTranslation } from "@/stores/locale";
 import { useUiStore } from "@/stores/ui";
 
 /** Why Retry would only fail again, from the session's provider's setup check; null when it can run. */
 function retryBlocked(
   name: string,
   availability: Availability | null,
+  t: ReturnType<typeof useTranslation>["t"],
 ): { text: string; detail: string | null; command: string | null } | null {
   if (!availability || availability.ready) return null;
   return {
-    text: `${name} is ${lowerFirst(availability.reason ?? "Not ready")}`,
+    text: `${name} is ${lowerFirst(availability.reason ?? t("inbox.retry.notReady"))}`,
     detail: availability.detail,
     command: availability.command,
   };
@@ -42,6 +44,7 @@ export function RunFailedActions({
   dismissButton: React.ReactNode;
 }) {
   const client = useClient();
+  const { t } = useTranslation();
   // By id: a run's session may be archived and out of the snapshot (§6).
   const session = useSession(item.sessionId ?? undefined) ?? null;
   const providers = useSnapshotData((s) => s.runner.providers, []);
@@ -50,6 +53,7 @@ export function RunFailedActions({
   const blocked = retryBlocked(
     name ?? "Its provider",
     session ? providerAvailability(session.provider, checks) : null,
+    t,
   );
   const handOff = () =>
     session && useUiStore.getState().setHandoff({ sessionId: session.id, provider: null });
@@ -61,10 +65,10 @@ export function RunFailedActions({
       toast.error("Retry failed", {
         description: e.message,
         ...(e instanceof ApiRequestError && e.code === "provider_unavailable" && session
-          ? { action: { label: "Continue on another provider", onClick: handOff } }
+          ? { action: { label: t("inbox.retry.continueElsewhere"), onClick: handOff } }
           : {}),
       }),
-    onSuccess: () => toast.success("Retrying"),
+    onSuccess: () => toast.success(t("inbox.retry.retrying")),
   });
   const attempts = inboxAttempts(item);
   return (
@@ -75,16 +79,18 @@ export function RunFailedActions({
         disabled={busy || retry.isPending || blocked !== null}
         title={blocked?.text}
       >
-        <RotateCcw /> {retry.isPending ? "Retrying…" : "Retry"}
+        <RotateCcw /> {t(retry.isPending ? "inbox.retry.retrying" : "inbox.retry.retry")}
       </Button>
       {blocked && session && (
         <Button size="sm" variant="outline" onClick={handOff}>
-          <ArrowRightLeft /> Continue on another provider
+          <ArrowRightLeft /> {t("inbox.retry.continueElsewhere")}
         </Button>
       )}
       {dismissButton}
       {attempts > 1 && (
-        <span className="text-2xs text-muted-foreground">Failed {attempts} times</span>
+        <span className="text-2xs text-muted-foreground">
+          {t("inbox.retry.attempts", { count: attempts })}
+        </span>
       )}
       {blocked && (
         <p

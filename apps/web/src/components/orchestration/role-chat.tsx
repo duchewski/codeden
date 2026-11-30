@@ -7,8 +7,8 @@ import { toInputAttachments } from "@/components/composer/attachments";
 import {
   ComposerBox,
   canSendDraft,
-  composerPlaceholders,
   isSendKey,
+  useComposerPlaceholder,
 } from "@/components/composer/composer-box";
 import { MobileNavButton } from "@/components/shell/mobile-nav";
 import { ThreadView } from "@/components/thread/thread-view";
@@ -17,6 +17,7 @@ import { useClient } from "@/lib/api";
 import type { OrchestrationRole } from "@/lib/api/feature-apis";
 import { useProject, useSnapshotData } from "@/lib/queries";
 import { getDraft, useComposerStore } from "@/stores/composer";
+import { useTranslation } from "@/stores/locale";
 import { ReadOnlyBadge, RoleBadge } from "./role-badge";
 
 /** Composer draft key while the role session does not exist yet. */
@@ -61,6 +62,8 @@ export function StartComposer({
   projectId: string | null;
 }) {
   const client = useClient();
+  const { t } = useTranslation();
+  const placeholder = useComposerPlaceholder(role);
   const key = roleDraftKey(role, projectId);
   const draft = useComposerStore((s) => getDraft(s, key));
   const { setText, clear } = useComposerStore.getState();
@@ -81,7 +84,7 @@ export function StartComposer({
   return (
     <ComposerBox
       draftKey={key}
-      placeholder={composerPlaceholders[role]}
+      placeholder={placeholder}
       onKeyDown={(e) => {
         if (!isSendKey(e)) return;
         e.preventDefault();
@@ -89,7 +92,9 @@ export function StartComposer({
       }}
       options={
         <span className="px-2 text-2xs text-muted-foreground">
-          The first message starts the {role === "orchestrator" ? "orchestrator" : "PM"}.
+          {t("shell.role.firstMessage", {
+            role: t(role === "orchestrator" ? "shell.role.orchestratorRole" : "shell.role.pmRole"),
+          })}
         </span>
       }
     >
@@ -121,6 +126,7 @@ export function RoleChat({
   /** Empty-state content; gets the composer draft key suggestions should write to. */
   empty: (draftKey: string) => ReactNode;
 }) {
+  const { t } = useTranslation();
   const session = useRoleSession(role, projectId);
   const project = useProject(projectId);
   if (session) return <ThreadView sessionId={session.id} empty={empty(session.id)} />;
@@ -131,10 +137,10 @@ export function RoleChat({
         <RoleBadge role={role} />
         <h1 className="truncate text-[14px] font-medium">
           {role === "orchestrator"
-            ? "Orchestrator"
-            : `${project?.name ?? "Project"} · Project manager`}
+            ? t("shell.nav.orchestrator")
+            : `${project?.name ?? t("shell.projects.fallbackName")} · ${t("shell.nav.projectManager")}`}
         </h1>
-        <span className="text-2xs text-muted-foreground">Not started</span>
+        <span className="text-2xs text-muted-foreground">{t("shell.session.notStarted")}</span>
         <ReadOnlyBadge className="ml-auto" />
       </header>
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">

@@ -1,19 +1,21 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Coins } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import { useProjectSpend } from "./api";
 import { isApiEquivalent, localToday, longDay, money, shiftDay } from "./format";
 
 /** Project home spend card: today, 7 days and month to date, a 14-day trend and budgets. */
 export function ProjectSpendCard({ projectId }: { projectId: string }) {
+  const { t } = useTranslation();
   const { data } = useProjectSpend(projectId);
   if (!data) return null;
   const max = Math.max(...data.dailyUsd, 0.01);
   const first = shiftDay(localToday(), -13);
   const stats = [
-    { label: "Today", value: data.todayUsd },
-    { label: "7 days", value: data.last7Usd },
-    { label: "This month", value: data.monthUsd },
+    { label: t("project.usage.today"), value: data.todayUsd },
+    { label: t("project.usage.sevenDays"), value: data.last7Usd },
+    { label: t("project.usage.thisMonth"), value: data.monthUsd },
   ];
   return (
     <section
@@ -23,11 +25,14 @@ export function ProjectSpendCard({ projectId }: { projectId: string }) {
       <div className="flex items-center gap-2">
         <Coins className="size-4 text-muted-foreground" />
         <h2 className="text-sm font-medium">
-          {isApiEquivalent(data.billing) ? "API-equivalent spend" : "Spend"}
+          {isApiEquivalent(data.billing)
+            ? t("project.spend.apiEquivalent")
+            : t("project.usage.spend")}
         </h2>
         {data.topModel && (
           <span className="text-2xs text-muted-foreground">
-            mostly <span className="font-mono">{data.topModel}</span>
+            {t("project.spend.mostly")}
+            <span className="font-mono">{data.topModel}</span>
           </span>
         )}
         <Link
@@ -35,7 +40,7 @@ export function ProjectSpendCard({ projectId }: { projectId: string }) {
           search={{ project: projectId }}
           className="ml-auto inline-flex items-center gap-1 text-2xs text-muted-foreground hover:text-foreground"
         >
-          Full report <ArrowRight className="size-3" />
+          {t("project.usage.fullReport")} <ArrowRight className="size-3" />
         </Link>
       </div>
       <div className="mt-3 flex flex-wrap items-end gap-x-8 gap-y-3">
@@ -50,7 +55,7 @@ export function ProjectSpendCard({ projectId }: { projectId: string }) {
         <div
           className="ml-auto flex h-10 min-w-40 flex-1 items-end gap-0.5 sm:max-w-72"
           role="img"
-          aria-label="Daily spend over the last 14 days"
+          aria-label={t("project.spend.dailyAria")}
         >
           {data.dailyUsd.map((v, i) => {
             const day = shiftDay(first, i);

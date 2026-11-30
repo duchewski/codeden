@@ -10,6 +10,7 @@ import { useClient } from "@/lib/api";
 import { attachmentGallery } from "@/lib/attachments";
 import { useSnapshotData } from "@/lib/queries";
 import { queueKey, queuePosition, senderLabel, useQueuedMessages } from "@/lib/queue";
+import { useTranslation } from "@/stores/locale";
 
 function attachmentName(attachment: Attachment): string {
   if (attachment.type === "file") return attachment.name ?? attachment.path;
@@ -58,6 +59,7 @@ function QueuedRow({
   index: number;
   canSteer: boolean;
 }) {
+  const { t } = useTranslation();
   const client = useClient();
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<string | null>(null);
@@ -83,7 +85,7 @@ function QueuedRow({
   const sendNow = useMutation({
     mutationFn: () => client.queue.sendNow(session.id, message.id),
     onSuccess: () => {
-      toast("Sent to the running turn");
+      toast(t("shell.composer.sentToTurn"));
       void refresh();
     },
     onError,
@@ -132,10 +134,10 @@ function QueuedRow({
             />
             <div className="flex gap-1.5">
               <Button size="xs" onClick={save} disabled={busy}>
-                Save
+                {t("thread.queued.save")}
               </Button>
               <Button size="xs" variant="ghost" onClick={() => setDraft(null)}>
-                Cancel
+                {t("thread.queued.cancel")}
               </Button>
             </div>
           </div>
@@ -165,7 +167,7 @@ function QueuedRow({
             <Button
               size="icon-xs"
               variant="ghost"
-              aria-label="Send now"
+              aria-label={t("thread.queued.sendNow")}
               title="Send now, into the running turn"
               disabled={busy}
               onClick={() => sendNow.mutate()}
@@ -176,8 +178,8 @@ function QueuedRow({
           <Button
             size="icon-xs"
             variant="ghost"
-            aria-label="Edit"
-            title="Edit"
+            aria-label={t("thread.queued.edit")}
+            title={t("thread.queued.edit")}
             disabled={busy}
             onClick={() => setDraft(message.input.text)}
           >
@@ -186,8 +188,8 @@ function QueuedRow({
           <Button
             size="icon-xs"
             variant="ghost"
-            aria-label="Delete"
-            title="Delete"
+            aria-label={t("thread.queued.delete")}
+            title={t("thread.queued.delete")}
             disabled={busy}
             onClick={() => remove.mutate()}
           >
@@ -206,6 +208,7 @@ function QueuedRow({
  * A delivered message leaves the tray and shows in the transcript.
  */
 export function QueuedMessages({ session, running }: { session: Session; running: boolean }) {
+  const { t } = useTranslation();
   const { data: messages = [] } = useQueuedMessages(session.id);
   const providerCanSteer = useSnapshotData(
     (s) => s.runner.providers.find((p) => p.id === session.provider)?.capabilities.steer ?? false,
@@ -215,15 +218,17 @@ export function QueuedMessages({ session, running }: { session: Session; running
   if (messages.length === 0) return null;
   return (
     <section
-      aria-label="Queued messages"
+      aria-label={t("thread.queued.sectionAria")}
       data-testid="queued-messages"
       className="mx-auto w-full max-w-[46rem] px-6 pb-2"
     >
       <div className="overflow-hidden rounded-xl border border-border bg-card/70 shadow-xs animate-rise">
         <div className="flex items-center gap-1.5 border-b border-border/70 px-3 py-1.5 text-3xs text-muted-foreground">
           <ListOrdered className="size-3" />
-          <span className="font-medium text-foreground/80">{messages.length} queued</span>
-          <span>· sent one at a time when the current turn ends</span>
+          <span className="font-medium text-foreground/80">
+            {messages.length} {t("thread.queued.count")}
+          </span>
+          <span>{t("thread.queued.hint")}</span>
         </div>
         <ul className="max-h-64 divide-y divide-border/60 overflow-y-auto scroll-thin">
           {messages.map((m, i) => (

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useClient } from "@/lib/api";
 import { factoryKeys } from "@/lib/factory";
+import { useTranslation } from "@/stores/locale";
 import { checkNowHelp, LOOP_LABEL } from "./meta";
 
 /**
@@ -49,12 +50,13 @@ function HintButton({
 export function FactoryRunButtons({ f, stopped }: { f: FactoryStatus; stopped: boolean }) {
   const client = useClient();
   const queryClient = useQueryClient();
+  const { locale } = useTranslation();
   const show = (s: FactoryStatus) => queryClient.setQueryData(factoryKeys.status(f.projectId), s);
   const check = useMutation({
     mutationFn: () => client.factory.tick(f.projectId),
     onSuccess: (s) => {
       show(s);
-      toast.success(`Checked: loop ${LOOP_LABEL[s.loopState].label.toLowerCase()}`);
+      toast.success(`Checked: loop ${LOOP_LABEL(locale)[s.loopState].label.toLowerCase()}`);
     },
     onError: (e) => toast.error("Couldn't check the factory", { description: e.message }),
   });

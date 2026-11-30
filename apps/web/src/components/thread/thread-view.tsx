@@ -18,6 +18,7 @@ import { checksRunning } from "@/lib/transcript/checks";
 import { activeTurn } from "@/lib/transcript/reducer";
 import { latestFollowups } from "@/lib/transcript/timeline";
 import { useComposerStore } from "@/stores/composer";
+import { useTranslation } from "@/stores/locale";
 import { useNewSessionStore } from "@/stores/new-session";
 import { FirstMessage } from "./first-message";
 import { McpNotice } from "./mcp-notice";
@@ -103,6 +104,7 @@ export function ThreadView({
   const hasItems = Boolean(
     transcript && threadId && (transcript.threads[threadId]?.itemIds.length ?? 0) > 0,
   );
+  const { t } = useTranslation();
   // Sent from the New session draft: shown until the transcript has the turn.
   const firstMessage = useNewSessionStore((s) => s.firstMessages[sessionId]);
   // An archived project's sessions are read-only: no follow-ups to send.
@@ -127,8 +129,8 @@ export function ThreadView({
       );
     }
     return (
-      <EmptyState icon={<Sparkles />} title="Session not found" className="flex-1">
-        It may have been archived.
+      <EmptyState icon={<Sparkles />} title={t("thread.view.notFound.title")} className="flex-1">
+        {t("thread.view.notFound.body")}
       </EmptyState>
     );
   }
@@ -138,7 +140,7 @@ export function ThreadView({
       <ThreadHeader session={session} running={running} />
       <McpNotice session={session} />
       {error ? (
-        <EmptyState icon={<Sparkles />} title="Couldn't load this session" className="flex-1">
+        <EmptyState icon={<Sparkles />} title={t("thread.view.loadError.title")} className="flex-1">
           {error.message}
         </EmptyState>
       ) : hasItems && transcript && threadId ? (

@@ -14,6 +14,7 @@ import {
 import { useProjectActions } from "@/lib/project-actions";
 import { showsProject } from "@/lib/project-pages";
 import { canStop } from "@/lib/session-availability";
+import { useTranslation } from "@/stores/locale";
 
 /**
  * Confirms archiving a project (§13), opened from its row menu. A project with sessions that
@@ -35,6 +36,7 @@ export function ArchiveProjectDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const { t } = useTranslation();
   const actions = useProjectActions();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -43,6 +45,10 @@ export function ArchiveProjectDialog({
   const working = active.length;
   // Stop is offered for a running or waiting session only; one that hasn't started is archived.
   const notStarted = active.some((s) => !canStop(s));
+  // Split out the path so it keeps its monospace, wrapping span in the description.
+  const [descriptionBeforePath, descriptionAfterPath] = t("shell.archive.description").split(
+    "{path}",
+  );
 
   async function archive() {
     setBusy(true);
@@ -58,24 +64,23 @@ export function ArchiveProjectDialog({
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Archive {project.name}?</AlertDialogTitle>
+          <AlertDialogTitle>{t("shell.archive.title", { name: project.name })}</AlertDialogTitle>
           <AlertDialogDescription>
-            It leaves the project list, and its automations and factory stop. Its sessions'
-            worktrees are removed, except any with uncommitted changes. Nothing in{" "}
-            <span className="font-mono break-all">{project.path}</span> changes. To bring the
-            project back, add the same folder again.
+            {descriptionBeforePath}
+            <span className="font-mono break-all">{project.path}</span>
+            {descriptionAfterPath}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {working > 0 && (
           <p className="text-sm text-status-waiting" role="status">
             {working === 1
-              ? "1 session is still working or waiting to start. Stop it first."
-              : `${working} sessions are still working or waiting to start. Stop them first.`}
-            {notStarted && " A session that hasn't started yet has no Stop: archive it instead."}
+              ? t("shell.archive.oneWorking")
+              : t("shell.archive.manyWorking", { count: working })}
+            {notStarted && t("shell.archive.notStartedNote")}
           </p>
         )}
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
             disabled={busy || working > 0}
@@ -85,7 +90,7 @@ export function ArchiveProjectDialog({
               void archive();
             }}
           >
-            Archive project
+            {t("shell.projectMenu.archive")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

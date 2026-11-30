@@ -5,11 +5,13 @@ import { capText, costText, costTitle, hasCost, nearCap } from "@/components/fac
 import { PR_STATE_LABEL, TYPE_LABEL } from "@/components/factory/meta";
 import { ageShort } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { type Locale, useTranslation } from "@/stores/locale";
 import { type CardState, cardNumber, cardStateLabel, prLabel, type ViewCard } from "./stages";
 
-const PR_LABELS = Object.fromEntries(
-  Object.entries(PR_STATE_LABEL).map(([state, meta]) => [state, meta.label]),
-);
+const prLabels = (locale: Locale) =>
+  Object.fromEntries(
+    Object.entries(PR_STATE_LABEL(locale)).map(([state, meta]) => [state, meta.label]),
+  );
 
 const TYPE_CLASS: Record<WorkType, string> = {
   bug: "bg-status-failed/10 text-status-failed",
@@ -29,15 +31,16 @@ export function TypeBadge({
   /** Inside a card: shorten to fit its width. */
   fit?: boolean;
 }) {
+  const { locale } = useTranslation();
   if (!type) return null;
-  const label = type === "docs" ? "Docs" : TYPE_LABEL[type];
+  const label = type === "docs" ? "Docs" : TYPE_LABEL(locale)[type];
   return (
     <span
       className={cn(
         "min-w-0 truncate rounded px-1 text-[10px] leading-4 font-medium",
         TYPE_CLASS[type],
       )}
-      title={TYPE_LABEL[type]}
+      title={TYPE_LABEL(locale)[type]}
     >
       {type === "feature" && fit ? (
         <>
@@ -118,9 +121,10 @@ export function ViewCardButton({
   onOpen: (card: ViewCard) => void;
   className?: string;
 }) {
+  const { t, locale } = useTranslation();
   const w = card.item;
   const number = cardNumber(w);
-  const pr = prLabel(card.pr, PR_LABELS);
+  const pr = prLabel(card.pr, prLabels(locale), locale);
   // The checks matter while it's reviewed and queued; elsewhere they're old news.
   const checks = card.place === "reviewing" || card.place === "merge" ? w.checks : null;
   const cost = hasCost(w.cost) ? w.cost : null;
@@ -129,7 +133,7 @@ export function ViewCardButton({
     <button
       type="button"
       onClick={() => onOpen(card)}
-      aria-label={`${number} ${w.title}, ${cardStateLabel(card)}${cost ? `, cost ${costText(cost)}` : ""}`}
+      aria-label={`${number} ${w.title}, ${cardStateLabel(card, locale)}${cost ? `, cost ${costText(cost)}` : ""}`}
       data-testid="factory-view-card"
       data-state={card.state}
       className={cn(
@@ -187,7 +191,10 @@ export function ViewCardButton({
           {cost && (
             <Pill
               tone={nearCap(cost) ? "person" : undefined}
-              title={[costTitle(cost), capText(cost) && `Spend cap: ${capText(cost)}`]
+              title={[
+                costTitle(cost),
+                capText(cost) && `${t("factory.item.fact.spendCap")}: ${capText(cost)}`,
+              ]
                 .filter(Boolean)
                 .join(" · ")}
               testId="factory-view-card-cost"

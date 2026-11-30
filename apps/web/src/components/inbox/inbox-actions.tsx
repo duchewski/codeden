@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useClient } from "@/lib/api";
 import { platform } from "@/lib/platform";
 import { useLayoutStore } from "@/stores/layout";
+import { useTranslation } from "@/stores/locale";
 import { RunFailedActions } from "./run-failed-actions";
 
 const prIdOf = (item: InboxItem) =>
@@ -41,14 +42,16 @@ export function PrReviewStatus({ item }: { item: InboxItem }) {
 /** The in-place answer for non-mirrored inbox items (§11.1); triage has its own card. */
 export function InboxActions({ item }: { item: InboxItem }) {
   const client = useClient();
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const openTab = useLayoutStore((s) => s.openRightTab);
-  const fail = (e: Error) => toast.error("Couldn't update the item", { description: e.message });
+  const fail = (e: Error) =>
+    toast.error(t("inbox.actions.toast.error"), { description: e.message });
   const dismiss = useMutation({
     mutationFn: () => client.resolveInbox(item.id, { status: "dismissed" }),
     onError: fail,
-    onSuccess: () => toast.success("Dismissed"),
+    onSuccess: () => toast.success(t("inbox.actions.toast.dismissed")),
   });
   // Changed setup commands (#390): resolving allows them in new worktrees from then on.
   const allowSetup = useMutation({
@@ -64,7 +67,7 @@ export function InboxActions({ item }: { item: InboxItem }) {
       if (!res.merged) throw new Error("GitHub did not merge the pull request");
       return res;
     },
-    onError: (e) => toast.error("Couldn't merge", { description: e.message }),
+    onError: (e) => toast.error(t("inbox.actions.toast.mergeFailed"), { description: e.message }),
     onSuccess: () => {
       toast.success(`Merged #${item.pr?.number}`);
       void queryClient.invalidateQueries({ queryKey: ["github"] });
@@ -89,11 +92,14 @@ export function InboxActions({ item }: { item: InboxItem }) {
           description: [message, "Delete anyway deletes this work for good."]
             .filter(Boolean)
             .join(". "),
-          action: { label: "Delete anyway", onClick: () => removeAgain.mutate(true) },
+          action: {
+            label: t("inbox.actions.deleteAnyway"),
+            onClick: () => removeAgain.mutate(true),
+          },
           duration: 20_000,
         });
       } else {
-        toast.error("Couldn't remove the worktree", { description: message ?? undefined });
+        toast.error(t("inbox.actions.toast.removeFailed"), { description: message ?? undefined });
       }
     },
   });
@@ -107,7 +113,7 @@ export function InboxActions({ item }: { item: InboxItem }) {
       onClick={() => dismiss.mutate()}
       disabled={busy}
     >
-      Dismiss
+      {t("inbox.actions.dismiss")}
     </Button>
   );
 
@@ -122,10 +128,10 @@ export function InboxActions({ item }: { item: InboxItem }) {
       return (
         <>
           <Button size="sm" onClick={() => merge.mutate()} disabled={busy || !prIdOf(item)}>
-            <GitMerge /> {merge.isPending ? "Merging…" : "Merge"}
+            <GitMerge /> {t(merge.isPending ? "inbox.actions.merging" : "inbox.actions.merge")}
           </Button>
           <Button size="sm" variant="outline" onClick={openPr}>
-            <GitPullRequest /> Open PR
+            <GitPullRequest /> {t("inbox.actions.openPr")}
           </Button>
           {item.pr && (
             <Button
@@ -145,7 +151,8 @@ export function InboxActions({ item }: { item: InboxItem }) {
       return (
         <>
           <Button size="sm" onClick={() => removeAgain.mutate(false)} disabled={busy}>
-            <RotateCcw /> {removeAgain.isPending ? "Removing…" : "Try again"}
+            <RotateCcw />
+            {t(removeAgain.isPending ? "inbox.actions.removing" : "inbox.page.tryAgain")}
           </Button>
           {dismissButton}
         </>

@@ -7,17 +7,21 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useTranslation } from "@/stores/locale";
 import { useResolvedTheme } from "@/stores/theme";
 import { money, percent, tokens } from "./format";
 import { colorSlots, OTHER_COLOR, SERIES_COLORS } from "./palette";
 
-export const DIMENSION_LABELS: Record<UsageDimension, string> = {
-  provider: "Provider",
-  model: "Model",
-  project: "Project",
-  role: "Role",
-  source: "Started by",
-};
+/** The dimension names in the current locale, for the chart and the breakdown table. */
+export function dimensionLabels(t: (key: string) => string): Record<UsageDimension, string> {
+  return {
+    provider: t("usage.breakdown.provider"),
+    model: t("usage.breakdown.model"),
+    project: t("usage.breakdown.project"),
+    role: t("usage.breakdown.role"),
+    source: t("usage.breakdown.startedBy"),
+  };
+}
 
 /** A table of one dimension's values with their share of spend; rows can narrow the report. */
 export function BreakdownTable({
@@ -29,25 +33,29 @@ export function BreakdownTable({
   dimension: UsageDimension;
   onPick?: (key: string) => void;
 }) {
+  const { t } = useTranslation();
+  const labels = dimensionLabels(t);
   const theme = useResolvedTheme();
   const series = report.series[dimension];
   const slots = colorSlots(series.map((s) => s.key));
   const total = report.totals.costUsd;
   if (series.length === 0) {
     return (
-      <p className="py-8 text-center text-xs text-muted-foreground">No usage in this range.</p>
+      <p className="py-8 text-center text-xs text-muted-foreground">{t("usage.breakdown.empty")}</p>
     );
   }
   return (
     <Table className="text-xs">
       <TableHeader>
         <TableRow className="hover:bg-transparent">
-          <TableHead className="h-8 text-2xs">{DIMENSION_LABELS[dimension]}</TableHead>
-          <TableHead className="h-8 w-[28%] text-2xs">Share of spend</TableHead>
-          <TableHead className="h-8 text-right text-2xs">Cost</TableHead>
-          <TableHead className="h-8 text-right text-2xs">Tokens</TableHead>
-          <TableHead className="h-8 text-right text-2xs">Turns</TableHead>
-          <TableHead className="h-8 text-right text-2xs">Sessions</TableHead>
+          <TableHead className="h-8 text-2xs">{labels[dimension]}</TableHead>
+          <TableHead className="h-8 w-[28%] text-2xs">
+            {t("usage.breakdown.shareOfSpend")}
+          </TableHead>
+          <TableHead className="h-8 text-right text-2xs">{t("usage.breakdown.cost")}</TableHead>
+          <TableHead className="h-8 text-right text-2xs">{t("usage.breakdown.tokens")}</TableHead>
+          <TableHead className="h-8 text-right text-2xs">{t("usage.breakdown.turns")}</TableHead>
+          <TableHead className="h-8 text-right text-2xs">{t("usage.breakdown.sessions")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>

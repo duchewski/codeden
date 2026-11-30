@@ -8,6 +8,7 @@ import { useClient } from "@/lib/api";
 import { factoryKeys } from "@/lib/factory";
 import { platform } from "@/lib/platform";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import { cardNumber, type ViewCard } from "./stages";
 import { ViewCardButton } from "./view-card";
 
@@ -27,6 +28,7 @@ export function NeedActions({
 }) {
   const client = useClient();
   const queryClient = useQueryClient();
+  const { t } = useTranslation();
   const need = card.need;
   const name = cardNumber(card.item);
   const refresh = () => void queryClient.invalidateQueries({ queryKey: factoryKeys.all });
@@ -60,9 +62,9 @@ export function NeedActions({
           variant="outline"
           onClick={() => retry.mutate()}
           disabled={busy}
-          aria-label={`Retry ${name}`}
+          aria-label={`${t("common.retry")} ${name}`}
         >
-          <RotateCcw /> Retry
+          <RotateCcw /> {t("common.retry")}
         </Button>
       )}
       {need.kind === "retry_or_dismiss" && (
@@ -71,9 +73,9 @@ export function NeedActions({
           variant="ghost"
           onClick={() => dismiss.mutate()}
           disabled={busy}
-          aria-label={`Dismiss ${name}`}
+          aria-label={`${t("factory.held.dismiss")} ${name}`}
         >
-          <X /> Dismiss
+          <X /> {t("factory.held.dismiss")}
         </Button>
       )}
       {need.kind === "answer" && card.sessionId && (

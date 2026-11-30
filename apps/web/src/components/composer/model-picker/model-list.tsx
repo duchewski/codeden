@@ -3,6 +3,7 @@ import { ArrowRight, Check, Eye, EyeOff, Search, Star, TriangleAlert } from "luc
 import type { KeyboardEvent, ReactNode, RefObject } from "react";
 import { ProviderMark } from "@/components/common/bits";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import type { Availability, ModelRow } from "./logic";
 
 /**
@@ -126,6 +127,7 @@ function Row({
   onToggleFavorite?: (row: ModelRow) => void;
   onToggleHidden?: (row: ModelRow) => void;
 }) {
+  const { t } = useTranslation();
   const { model, provider } = row;
   return (
     <CommandPrimitive.Item
@@ -143,17 +145,17 @@ function Row({
       </span>
       {model.isDefault && provider.models.length > 1 && (
         <span className="shrink-0 rounded border border-border px-1 text-3xs text-muted-foreground">
-          Default
+          {t("composer.modelList.defaultBadge")}
         </span>
       )}
       {custom && (
         <span className="shrink-0 rounded border border-border px-1 text-3xs text-muted-foreground">
-          Custom
+          {t("composer.modelList.customBadge")}
         </span>
       )}
       {hidden && (
         <span className="shrink-0 rounded border border-dashed border-border px-1 text-3xs text-muted-foreground">
-          Hidden
+          {t("composer.modelList.hiddenBadge")}
         </span>
       )}
       <span className="min-w-0 flex-1 truncate text-2xs text-muted-foreground">
@@ -250,6 +252,7 @@ export function ModelList({
   onFocusRail?: () => void;
   onFocusEffort?: () => void;
 }) {
+  const { t } = useTranslation();
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.nativeEvent.isComposing) return;
     const input = e.currentTarget;
@@ -272,7 +275,7 @@ export function ModelList({
       loop
       value={highlight}
       onValueChange={onHighlight}
-      label="Models"
+      label={t("composer.modelList.modelsLabel")}
       className="flex min-h-0 min-w-0 flex-1 flex-col"
     >
       <div className="flex h-11 shrink-0 items-center gap-2 border-b border-border px-3">
@@ -282,21 +285,21 @@ export function ModelList({
           value={query}
           onValueChange={onQueryChange}
           onKeyDown={onKeyDown}
-          placeholder="Search models…"
-          aria-label="Search models"
+          placeholder={t("composer.modelList.searchPlaceholder")}
+          aria-label={t("composer.modelList.searchAriaLabel")}
           className="h-full w-full bg-transparent text-[13px] outline-none placeholder:text-muted-foreground/70"
         />
       </div>
       <CommandPrimitive.List
-        label="Models"
+        label={t("composer.modelList.modelsLabel")}
         className="min-h-0 flex-1 overflow-y-auto p-1.5 scroll-thin"
       >
         {notice}
         {rows.length === 0 && !hiddenToggle?.count ? (
           <CommandPrimitive.Empty className="px-3 py-6 text-center text-xs text-muted-foreground">
             {query
-              ? `No models match "${query}"`
-              : (empty ?? "This provider reports no models yet.")}
+              ? t("composer.modelList.noMatch", { query })
+              : (empty ?? t("composer.modelList.noModels"))}
           </CommandPrimitive.Empty>
         ) : (
           rows.map((row) => (
@@ -327,7 +330,7 @@ export function ModelList({
               <Eye className="size-3.5" aria-hidden />
             )}
             {hiddenToggle.shown
-              ? "Hide hidden models again"
+              ? t("composer.modelList.hideHiddenAgain")
               : `Show ${hiddenToggle.count} hidden model${hiddenToggle.count === 1 ? "" : "s"}`}
           </CommandPrimitive.Item>
         )}

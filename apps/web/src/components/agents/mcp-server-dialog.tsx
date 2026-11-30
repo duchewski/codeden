@@ -24,6 +24,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useClient } from "@/lib/api";
+import { useTranslation } from "@/stores/locale";
 import { emptyMcpForm, formToSpec, type McpForm, mcpFormValid, specToForm } from "./mcp-form";
 import { McpTestResultView, useMcpTest } from "./mcp-test-result";
 import { PatchDialog } from "./patch-dialog";
@@ -67,6 +68,7 @@ export function McpServerDialog({
   onSaved: () => void;
 }) {
   const client = useClient();
+  const { t } = useTranslation();
   const [provider, setProvider] = useState<AgentConfigProvider>("claude");
   const [scope, setScope] = useState<McpConfigScope>("user");
   const [name, setName] = useState("");
@@ -128,13 +130,15 @@ export function McpServerDialog({
     mutationFn: () => client.agentConfig.upsertMcp({ ...target, spec }),
     onSuccess: (res) => {
       toast.success(`Saved ${name}`, {
-        description: res.backupPath ? `Backup: ${res.backupPath}` : res.file,
+        description: res.backupPath
+          ? t("agents.common.backup", { path: res.backupPath })
+          : res.file,
       });
       setReview(false);
       onOpenChange(false);
       onSaved();
     },
-    onError: (e) => toast.error("Not saved", { description: e.message }),
+    onError: (e) => toast.error(t("agents.editor.notSaved"), { description: e.message }),
   });
 
   const locked = editing !== null;
@@ -173,7 +177,7 @@ export function McpServerDialog({
               </p>
             )}
             <div className="grid grid-cols-[1fr_auto] items-end gap-3">
-              <Field id="mcp-name" label="Name">
+              <Field id="mcp-name" label={t("agents.mcp.name")}>
                 <Input
                   id="mcp-name"
                   value={name}
@@ -187,15 +191,17 @@ export function McpServerDialog({
                 value={form.type}
                 onChange={(type) => set({ type })}
                 options={[
-                  { value: "stdio", label: "Command" },
-                  { value: "http", label: "HTTP" },
-                  ...(provider === "claude" ? [{ value: "sse" as const, label: "SSE" }] : []),
+                  { value: "stdio", label: t("agents.mcp.transport.command") },
+                  { value: "http", label: t("agents.mcp.transport.http") },
+                  ...(provider === "claude"
+                    ? [{ value: "sse" as const, label: t("agents.mcp.transport.sse") }]
+                    : []),
                 ]}
               />
             </div>
             {form.type === "stdio" ? (
               <>
-                <Field id="mcp-command" label="Command">
+                <Field id="mcp-command" label={t("agents.mcp.command")}>
                   <Input
                     id="mcp-command"
                     value={form.command}
@@ -269,7 +275,7 @@ export function McpServerDialog({
                   onCheckedChange={(enabled) => set({ enabled })}
                 />
                 <Label htmlFor="mcp-enabled" className="text-xs">
-                  Enabled
+                  {t("agents.mcp.enabled")}
                 </Label>
               </div>
             )}
@@ -288,13 +294,13 @@ export function McpServerDialog({
               ) : (
                 <PlugZap />
               )}
-              Test
+              {t("agents.mcp.test")}
             </Button>
             <Button variant="ghost" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t("agents.common.cancel")}
             </Button>
             <Button disabled={!valid} onClick={() => void preview()}>
-              Review & save
+              {t("agents.common.reviewAndSave")}
             </Button>
           </DialogFooter>
         </DialogContent>

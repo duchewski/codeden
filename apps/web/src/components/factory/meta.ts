@@ -11,169 +11,215 @@ import type {
   WorkType,
 } from "@codeden/contracts";
 import type { Tone } from "@/lib/format";
+import { type Locale, t, useLocaleStore } from "@/stores/locale";
+
+/**
+ * Labels resolve at call time, never at module load: LanguagePicker can change the locale without
+ * a page reload. Capturing `useLocaleStore.getState().locale` in a module-level constant would freeze
+ * every label at the language that happened to be active on first import. React callers pass the
+ * locale from `useTranslation()` (which also subscribes them to changes); non-React helpers can omit
+ * it and read the store at call time.
+ */
+const currentLocale = (): Locale => useLocaleStore.getState().locale;
 
 /** The autonomy ladder (§10.1), climbed one step at a time. */
-export const MODES: {
+export function MODES(
+  locale: Locale = currentLocale(),
+): {
   id: AutonomyMode;
   label: string;
   summary: string;
   finds: string;
   merges: string;
   experimental: boolean;
-}[] = [
-  {
-    id: "manual",
-    label: "Manual",
-    summary: "You drive every session. Automations only run when you start them.",
-    finds: "You",
-    merges: "You",
-    experimental: false,
-  },
-  {
-    id: "assisted",
-    label: "Assisted",
-    summary: "You, the PM and automations find work; you review and merge every PR.",
-    finds: "You, the PM, automations",
-    merges: "You",
-    experimental: false,
-  },
-  {
-    id: "software_factory",
-    label: "Software factory",
-    summary:
-      "Issues filed on GitHub by you or trusted people are classified as a bug, feature or docs change and built by a pool of agents. Each ends in a PR with test results and screenshots.",
-    finds: "You and trusted authors, on GitHub",
-    merges: "You (or CodeDen, with auto-merge)",
-    experimental: true,
-  },
-  {
-    id: "dark_factory",
-    label: "Dark factory",
-    summary:
-      "The software factory, plus a scheduled scout that reviews the app against the vision and files the issues itself. You can step away.",
-    finds: "The scout, you and trusted authors",
-    merges: "You (or CodeDen, with auto-merge)",
-    experimental: true,
-  },
-];
+}[] {
+  return [
+    {
+      id: "manual",
+      label: t("factory.meta.loop.manual", locale),
+      summary: "You drive every session. Automations only run when you start them.",
+      finds: "You",
+      merges: "You",
+      experimental: false,
+    },
+    {
+      id: "assisted",
+      label: t("factory.meta.mode.assisted", locale),
+      summary: "You, the PM and automations find work; you review and merge every PR.",
+      finds: "You, the PM, automations",
+      merges: "You",
+      experimental: false,
+    },
+    {
+      id: "software_factory",
+      label: t("factory.meta.mode.software_factory", locale),
+      summary:
+        "Issues filed on GitHub by you or trusted people are classified as a bug, feature or docs change and built by a pool of agents. Each ends in a PR with test results and screenshots.",
+      finds: "You and trusted authors, on GitHub",
+      merges: "You (or CodeDen, with auto-merge)",
+      experimental: true,
+    },
+    {
+      id: "dark_factory",
+      label: t("factory.meta.mode.dark_factory", locale),
+      summary:
+        "The software factory, plus a scheduled scout that reviews the app against the vision and files the issues itself. You can step away.",
+      finds: "The scout, you and trusted authors",
+      merges: "You (or CodeDen, with auto-merge)",
+      experimental: true,
+    },
+  ];
+}
 
-export const MODE_LABEL: Record<AutonomyMode, string> = {
-  manual: "Manual",
-  assisted: "Assisted",
-  software_factory: "Software factory",
-  dark_factory: "Dark factory",
-};
+export function MODE_LABEL(locale: Locale = currentLocale()): Record<AutonomyMode, string> {
+  return {
+    manual: t("factory.meta.loop.manual", locale),
+    assisted: t("factory.meta.mode.assisted", locale),
+    software_factory: t("factory.meta.mode.software_factory", locale),
+    dark_factory: t("factory.meta.mode.dark_factory", locale),
+  };
+}
 
-export const LOOP_LABEL: Record<FactoryLoopState, { label: string; tone: Tone }> = {
-  idle: { label: "Idle", tone: "idle" },
-  discovering: { label: "Scouting", tone: "running" },
-  building: { label: "Building", tone: "running" },
-  verifying: { label: "Verifying", tone: "waiting" },
-  paused: { label: "Paused", tone: "waiting" },
-  stopped: { label: "Stopped", tone: "failed" },
-  draining: { label: "Draining", tone: "waiting" },
-};
+export function LOOP_LABEL(
+  locale: Locale = currentLocale(),
+): Record<FactoryLoopState, { label: string; tone: Tone }> {
+  return {
+    idle: { label: "Idle", tone: "idle" },
+    discovering: { label: "Scouting", tone: "running" },
+    building: { label: "Building", tone: "running" },
+    verifying: { label: "Verifying", tone: "waiting" },
+    paused: { label: "Paused", tone: "waiting" },
+    stopped: { label: "Stopped", tone: "failed" },
+    draining: { label: "Draining", tone: "waiting" },
+  };
+}
 
-export const STAGE_LABEL: Record<FactoryItemStage, { label: string; tone: Tone }> = {
-  candidate: { label: "Identifying type", tone: "idle" },
-  ignored: { label: "Ignored (untrusted author)", tone: "idle" },
-  backlog: { label: "Queued", tone: "idle" },
-  building: { label: "Building", tone: "running" },
-  verifying: { label: "Verifying", tone: "waiting" },
-  watching: { label: "Watching main", tone: "running" },
-  merged: { label: "Merged", tone: "done" },
-  reverted: { label: "Reverted", tone: "failed" },
-  rejected: { label: "Stopped", tone: "idle" },
-  failed: { label: "Failed", tone: "failed" },
-  escalated: { label: "Needs you", tone: "waiting" },
-};
+export function STAGE_LABEL(
+  locale: Locale = currentLocale(),
+): Record<FactoryItemStage, { label: string; tone: Tone }> {
+  return {
+    candidate: { label: "Identifying type", tone: "idle" },
+    ignored: { label: "Ignored (untrusted author)", tone: "idle" },
+    backlog: { label: t("factory.meta.step.queued", locale), tone: "idle" },
+    building: { label: "Building", tone: "running" },
+    verifying: { label: "Verifying", tone: "waiting" },
+    watching: { label: "Watching main", tone: "running" },
+    merged: { label: t("factory.meta.prState.merged", locale), tone: "done" },
+    reverted: { label: "Reverted", tone: "failed" },
+    rejected: { label: "Stopped", tone: "idle" },
+    failed: { label: t("factory.meta.step.failed", locale), tone: "failed" },
+    escalated: { label: t("factory.meta.needsYou", locale), tone: "waiting" },
+  };
+}
 
 /** A factory PR's state on the panel's merge queue card, with what it means. */
-export const PR_STATE_LABEL: Record<FactoryPrState, { label: string; tone: Tone; help: string }> = {
-  checking: {
-    label: "Checking",
-    tone: "running",
-    help: "The merge checks are running: the review, tests and evidence.",
-  },
-  waiting_ci: {
-    label: "Waiting for CI",
-    tone: "running",
-    help: "CI is running, or yet to start, on the newest commit.",
-  },
-  queued: {
-    label: "Queued",
-    tone: "waiting",
-    help: "Every check passed. The factory merges every pull request that is ready, oldest approved first, seconds apart.",
-  },
-  updating: {
-    label: "Updating",
-    tone: "running",
-    help: "Behind the default branch and due a re-test: GitHub merges the default branch in, then CI runs on the new head. No agent is needed.",
-  },
-  rebasing: {
-    label: "Rebasing",
-    tone: "running",
-    help: "Merge conflicts with the default branch: the author (or an integrator, when the author's session is gone) rebases it. This isn't a revise round.",
-  },
-  rebuilding: {
-    label: "Rebuilding",
-    tone: "running",
-    help: "It still conflicted after three requests to rebase, so the work is redone from the default branch. The new pull request replaces this one.",
-  },
-  superseded: {
-    label: "Superseded",
-    tone: "idle",
-    help: "A newer pull request for the same work replaced this one. The factory closes it with a link to the new one.",
-  },
-  merged: { label: "Merged", tone: "done", help: "Merged today." },
-  waiting_for_you: {
-    label: "Waiting for you",
-    tone: "waiting",
-    help: "A person merges this one (auto-merge is off, a protected area or an untrusted author), or its checks failed: then Retry sends it back to a fresh review, and new commits on it are re-reviewed by themselves. The factory keeps it free of merge conflicts meanwhile.",
-  },
-  stuck: {
-    label: "Stuck",
-    tone: "failed",
-    help: "The factory can't settle this by itself: it was already rebuilt once, or CI can never run. It is in your inbox.",
-  },
-};
+export function PR_STATE_LABEL(
+  locale: Locale = currentLocale(),
+): Record<FactoryPrState, { label: string; tone: Tone; help: string }> {
+  return {
+    checking: {
+      label: "Checking",
+      tone: "running",
+      help: "The merge checks are running: the review, tests and evidence.",
+    },
+    waiting_ci: {
+      label: "Waiting for CI",
+      tone: "running",
+      help: "CI is running, or yet to start, on the newest commit.",
+    },
+    queued: {
+      label: t("factory.meta.step.queued", locale),
+      tone: "waiting",
+      help: "Every check passed. The factory merges every pull request that is ready, oldest approved first, seconds apart.",
+    },
+    updating: {
+      label: "Updating",
+      tone: "running",
+      help: "Behind the default branch and due a re-test: GitHub merges the default branch in, then CI runs on the new head. No agent is needed.",
+    },
+    rebasing: {
+      label: "Rebasing",
+      tone: "running",
+      help: "Merge conflicts with the default branch: the author (or an integrator, when the author's session is gone) rebases it. This isn't a revise round.",
+    },
+    rebuilding: {
+      label: "Rebuilding",
+      tone: "running",
+      help: "It still conflicted after three requests to rebase, so the work is redone from the default branch. The new pull request replaces this one.",
+    },
+    superseded: {
+      label: "Superseded",
+      tone: "idle",
+      help: "A newer pull request for the same work replaced this one. The factory closes it with a link to the new one.",
+    },
+    merged: {
+      label: t("factory.meta.prState.merged", locale),
+      tone: "done",
+      help: "Merged today.",
+    },
+    waiting_for_you: {
+      label: "Waiting for you",
+      tone: "waiting",
+      help: "A person merges this one (auto-merge is off, a protected area or an untrusted author), or its checks failed: then Retry sends it back to a fresh review, and new commits on it are re-reviewed by themselves. The factory keeps it free of merge conflicts meanwhile.",
+    },
+    stuck: {
+      label: "Stuck",
+      tone: "failed",
+      help: "The factory can't settle this by itself: it was already rebuilt once, or CI can never run. It is in your inbox.",
+    },
+  };
+}
 
-export const SOURCE_LABEL: Record<FactoryItemSource, string> = {
-  discovery: "Dark factory scout",
-  issue: "GitHub issue",
-  failed_check: "Failed check on main",
-  revert: "Revert",
-};
+export function SOURCE_LABEL(locale: Locale = currentLocale()): Record<FactoryItemSource, string> {
+  return {
+    discovery: "Dark factory scout",
+    issue: "GitHub issue",
+    failed_check: "Failed check on main",
+    revert: "Revert",
+  };
+}
 
-export const TYPE_LABEL: Record<WorkType, string> = {
-  bug: "Bug",
-  feature: "Feature",
-  docs: "Documentation",
-};
+export function TYPE_LABEL(locale: Locale = currentLocale()): Record<WorkType, string> {
+  return {
+    bug: "Bug",
+    feature: "Feature",
+    docs: "Documentation",
+  };
+}
 
 /** What the first step decided (the item page's Reproduction or Analysis card), in words. */
-export const OUTCOME_LABEL: Record<InvestigationOutcome, string> = {
-  reproduced: "Reproduced",
-  not_reproduced: "Not reproduced",
-  implement: "Build it",
-  already_done: "Already possible",
-  needs_info: "Needs more information",
-  out_of_scope: "Out of scope",
-};
+export function OUTCOME_LABEL(
+  locale: Locale = currentLocale(),
+): Record<InvestigationOutcome, string> {
+  return {
+    reproduced: "Reproduced",
+    not_reproduced: "Not reproduced",
+    implement: "Build it",
+    already_done: "Already possible",
+    needs_info: "Needs more information",
+    out_of_scope: "Out of scope",
+  };
+}
 
-export const AREA_LABEL: Record<DiscoveryArea, string> = {
-  features: "Features",
-  ux: "UI & UX",
-  performance: "Performance",
-  tech_debt: "Code quality",
-  test_gaps: "Test gaps",
-  security: "Security",
-  bugs: "Bugs",
-  docs: "Docs",
-};
+export function AREA_LABEL(locale: Locale = currentLocale()): Record<DiscoveryArea, string> {
+  return {
+    features: "Features",
+    ux: "UI & UX",
+    performance: t("factory.meta.area.performance", locale),
+    tech_debt: "Code quality",
+    test_gaps: t("factory.meta.area.test_gaps", locale),
+    security: t("factory.meta.area.security", locale),
+    bugs: t("factory.meta.area.bugs", locale),
+    docs: t("factory.meta.area.docs", locale),
+  };
+}
 
 /** What each step is called in each pipeline (the diagram's node labels). */
-export function stepLabel(step: PipelineStep, type: WorkType | null): string {
+export function stepLabel(
+  step: PipelineStep,
+  type: WorkType | null,
+  locale: Locale = currentLocale(),
+): string {
   switch (step) {
     case "intake":
       return "Identify type";
@@ -192,11 +238,11 @@ export function stepLabel(step: PipelineStep, type: WorkType | null): string {
     case "review":
       return type === "bug" ? "Review fix" : type === "docs" ? "Checks" : "Review feature";
     case "merge":
-      return "Merge";
+      return t("factory.meta.stage.merge", locale);
     case "ignored":
       return "Ignored";
     case "done":
-      return "Done";
+      return t("factory.meta.step.done", locale);
     case "stopped":
       return "Stopped";
   }
@@ -207,11 +253,13 @@ export function stepLabel(step: PipelineStep, type: WorkType | null): string {
 const LANE_INTRO = "Each issue is sorted into a lane by type, and each lane has its own steps.";
 
 /** What a lane of the pipeline diagram is (the "?" by the lane's name). */
-export const LANE_HELP: Record<WorkType, string> = {
-  bug: `${LANE_INTRO} Bugs are reproduced first, so the fix is proven against a failing test.`,
-  feature: `${LANE_INTRO} Features are analyzed first: does it exist already, and does it fit the vision?`,
-  docs: `${LANE_INTRO} Documentation changes go straight to implementation and only need the automated checks.`,
-};
+export function LANE_HELP(locale: Locale = currentLocale()): Record<WorkType, string> {
+  return {
+    bug: `${LANE_INTRO} Bugs are reproduced first, so the fix is proven against a failing test.`,
+    feature: `${LANE_INTRO} Features are analyzed first: does it exist already, and does it fit the vision?`,
+    docs: `${LANE_INTRO} Documentation changes go straight to implementation and only need the automated checks.`,
+  };
+}
 
 /** Where the work comes from (the diagram's first node). */
 export function issueHelp(dark: boolean): string {
@@ -292,24 +340,28 @@ export function wipLabel(wip: { openPrs: number; limit: number }): string {
 export const REVIEW_AREAS_HELP =
   "How many focused reviewer agents the scout may use in a round, each looking at one area of the app: security, UI & UX, performance, docs and so on. Each costs tokens; 0 means the scout reviews by itself.";
 
-export const CHECK_LABEL: Record<MergeCheckName, string> = {
-  ci: "CI",
-  tests: "Tests",
-  test_results: "Test results",
-  review: "Review",
-  security: "Security",
-  ui_evidence: "Screenshots",
-  size: "Size",
-  protected_paths: "Protected areas",
-};
+export function CHECK_LABEL(locale: Locale = currentLocale()): Record<MergeCheckName, string> {
+  return {
+    ci: "CI",
+    tests: t("factory.meta.check.tests", locale),
+    test_results: "Test results",
+    review: t("common.review", locale),
+    security: t("factory.meta.check.security", locale),
+    ui_evidence: "Screenshots",
+    size: "Size",
+    protected_paths: "Protected areas",
+  };
+}
 
-export const CHECK_HELP: Record<MergeCheckName, string> = {
-  ci: "The PR's checks passed on GitHub.",
-  tests: "Tests changed with the code, or the change needs none.",
-  test_results: "The PR reports its test results (a Test results section or attached output).",
-  review: "An independent reviewer session approved it (docs-only changes skip it).",
-  security: "The audit command and the reviewer found no concerns.",
-  ui_evidence: "UI changes have screenshots attached.",
-  size: "Small enough for the factory.",
-  protected_paths: "Touches no protected area from the vision or the limits.",
-};
+export function CHECK_HELP(locale: Locale = currentLocale()): Record<MergeCheckName, string> {
+  return {
+    ci: "The PR's checks passed on GitHub.",
+    tests: "Tests changed with the code, or the change needs none.",
+    test_results: "The PR reports its test results (a Test results section or attached output).",
+    review: "An independent reviewer session approved it (docs-only changes skip it).",
+    security: "The audit command and the reviewer found no concerns.",
+    ui_evidence: "UI changes have screenshots attached.",
+    size: "Small enough for the factory.",
+    protected_paths: "Touches no protected area from the vision or the limits.",
+  };
+}

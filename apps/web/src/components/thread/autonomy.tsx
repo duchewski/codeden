@@ -1,6 +1,7 @@
 import type { AutonomyLevel, ProviderInfo } from "@codeden/contracts";
 import { Eye, type LucideIcon, ShieldAlert, ShieldCheck, ShieldOff } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { t as translate, useTranslation } from "@/stores/locale";
 
 /**
  * The permission levels of an agent session (§11.2), from Read-only to Full, with one plain
@@ -11,30 +12,30 @@ export const AUTONOMY: Record<
   { label: string; short: string; description: string; icon: LucideIcon; tone: string }
 > = {
   read_only: {
-    label: "Read-only",
-    short: "Read-only",
-    description: "Can read and run checks, but never edits files, commits or pushes.",
+    label: translate("autonomy.level.read_only"),
+    short: translate("autonomy.level.read_only"),
+    description: translate("autonomy.description.read_only"),
     icon: Eye,
     tone: "text-chart-1",
   },
   supervised: {
-    label: "Supervised",
-    short: "Supervised",
-    description: "Asks before edits and commands.",
+    label: translate("autonomy.level.supervised"),
+    short: translate("autonomy.level.supervised"),
+    description: translate("autonomy.description.supervised"),
     icon: ShieldAlert,
     tone: "text-chart-2",
   },
   auto: {
-    label: "Auto",
-    short: "Auto",
-    description: "Works freely in its worktree and asks only for risky actions.",
+    label: translate("autonomy.level.auto"),
+    short: translate("autonomy.level.auto"),
+    description: translate("autonomy.description.auto"),
     icon: ShieldCheck,
     tone: "text-status-done",
   },
   full: {
-    label: "Full",
-    short: "Full",
-    description: "Never asks.",
+    label: translate("autonomy.level.full"),
+    short: translate("autonomy.level.full"),
+    description: translate("autonomy.description.full"),
     icon: ShieldOff,
     tone: "text-status-waiting",
   },
@@ -52,17 +53,18 @@ export function supportsReadOnly(provider: ProviderInfo | undefined): boolean {
 }
 
 export function AutonomyBadge({ level, className }: { level: AutonomyLevel; className?: string }) {
+  const { t } = useTranslation();
   const a = AUTONOMY[level];
   return (
     <span
-      title={`Permissions: ${a.description}`}
+      title={`${t("settings.section.autonomy")}: ${t(`autonomy.description.${level}`)}`}
       className={cn(
         "inline-flex h-6 items-center gap-1.5 rounded-md border border-border/80 px-2 text-2xs text-muted-foreground",
         className,
       )}
     >
       <a.icon className={cn("size-3", a.tone)} />
-      {a.short}
+      {t(`autonomy.level.${level}`)}
     </span>
   );
 }

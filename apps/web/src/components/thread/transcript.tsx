@@ -6,6 +6,7 @@ import type { EarlierTurns } from "@/lib/queries";
 import type { TranscriptState } from "@/lib/transcript/reducer";
 import { buildTimeline, rowIndexOfItem, type TimelineRow } from "@/lib/transcript/timeline";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import { TimelineRowView } from "./timeline-row";
 
 const gapAfter = (row: TimelineRow, next: TimelineRow | undefined): number => {
@@ -51,6 +52,7 @@ export function Transcript({
   className?: string;
   contentClassName?: string;
 }) {
+  const { t } = useTranslation();
   const rows = useMemo(() => buildTimeline(transcript, threadId), [transcript, threadId]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = useState(true);
@@ -172,11 +174,13 @@ export function Transcript({
                 >
                   {earlier.loading ? <Loader2 className="animate-spin" /> : <ArrowUp />}
                   {earlier.loading
-                    ? "Loading earlier turns…"
-                    : `${earlier.count} earlier ${earlier.count === 1 ? "turn" : "turns"}`}
+                    ? t("thread.transcript.loadingEarlier")
+                    : `${earlier.count} ${earlier.count === 1 ? t("thread.transcript.earlierTurn.one") : t("thread.transcript.earlierTurn.other")}`}
                 </Button>
               ) : (
-                <span className="pt-1 text-3xs text-muted-foreground">Start of the session</span>
+                <span className="pt-1 text-3xs text-muted-foreground">
+                  {t("thread.transcript.start")}
+                </span>
               )}
             </div>
           )}
@@ -226,7 +230,7 @@ export function Transcript({
             scrollToEnd(true);
           }}
         >
-          <ArrowDown /> Latest
+          <ArrowDown /> {t("thread.transcript.latest")}
         </Button>
       )}
     </div>

@@ -12,6 +12,7 @@ import { useClient } from "@/lib/api";
 import { notifyCopyFailed } from "@/lib/copy";
 import { saveBlob, saveMarkdown } from "@/lib/download";
 import { platform } from "@/lib/platform";
+import { useTranslation } from "@/stores/locale";
 
 /** Bytes of a base64 string. */
 export function base64Bytes(b64: string): Uint8Array<ArrayBuffer> {
@@ -27,6 +28,7 @@ export function base64Bytes(b64: string): Uint8Array<ArrayBuffer> {
  */
 export function ExportMenu({ automationId }: { automationId: string }) {
   const client = useClient();
+  const { t } = useTranslation();
   const exp = useMutation({
     mutationFn: async (how: "download" | "copy") => {
       const file = await client.automations.exportOne(automationId);
@@ -41,24 +43,26 @@ export function ExportMenu({ automationId }: { automationId: string }) {
       return { how, file, copied: false };
     },
     onSuccess: ({ how, file, copied }) => {
-      if (how === "download") toast.success(`Downloaded ${file.fileName}`);
-      else if (copied) toast.success("Copied as Markdown");
+      if (how === "download")
+        toast.success(t("automationsMore.export.toast.downloaded", { fileName: file.fileName }));
+      else if (copied) toast.success(t("automationsMore.export.toast.copied"));
     },
-    onError: (e) => toast.error("Couldn't export", { description: e.message }),
+    onError: (e) =>
+      toast.error(t("automationsMore.export.toast.failed"), { description: e.message }),
   });
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button size="sm" variant="outline">
-          <Share2 /> Export <ChevronDown className="opacity-60" />
+          <Share2 /> {t("automations.export.menu")} <ChevronDown className="opacity-60" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56" data-testid="export-menu">
         <DropdownMenuItem onSelect={() => exp.mutate("download")}>
-          <Download /> Download .md
+          <Download /> {t("automations.export.download")}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => exp.mutate("copy")}>
-          <ClipboardCopy /> Copy as Markdown
+          <ClipboardCopy /> {t("automations.export.copy")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -68,21 +72,28 @@ export function ExportMenu({ automationId }: { automationId: string }) {
 /** Export every automation of a project as a zip of `.md` files. */
 export function ExportAllButton({ projectId }: { projectId: string }) {
   const client = useClient();
+  const { t } = useTranslation();
   const exp = useMutation({
     mutationFn: () => client.automations.exportAll(projectId),
     onSuccess: (res) => {
       if (res.count === 0) {
-        toast.info("Nothing to export yet");
+        toast.info(t("automationsMore.export.toast.nothing"));
         return;
       }
       saveBlob(res.fileName, new Blob([base64Bytes(res.zipBase64)], { type: "application/zip" }));
-      toast.success(`Exported ${res.count} automation${res.count === 1 ? "" : "s"}`);
+      toast.success(
+        t("automationsMore.export.toast.exported", {
+          n: res.count,
+          s: res.count === 1 ? "" : "s",
+        }),
+      );
     },
-    onError: (e) => toast.error("Couldn't export", { description: e.message }),
+    onError: (e) =>
+      toast.error(t("automationsMore.export.toast.failed"), { description: e.message }),
   });
   return (
     <Button size="sm" variant="ghost" onClick={() => exp.mutate()} disabled={exp.isPending}>
-      <FileArchive /> Export all
+      <FileArchive /> {t("automations.export.all")}
     </Button>
   );
 }

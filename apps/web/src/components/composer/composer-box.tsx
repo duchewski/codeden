@@ -18,16 +18,27 @@ import { useComposerBounds } from "@/lib/toast-placement";
 import { cn } from "@/lib/utils";
 import type { SpeechToText } from "@/lib/voice/engines";
 import { type Draft, getDraft, useComposerStore } from "@/stores/composer";
+import { type Locale, t as translate, useLocaleStore } from "@/stores/locale";
 import { AttachmentStrip, filesToAttachments, toInputAttachments } from "./attachments";
 import { DictationStrip } from "./dictation-strip";
 import { useDictation } from "./use-dictation";
 import { VoiceButton } from "./voice-button";
 
-export const composerPlaceholders: Record<Session["role"], string> = {
-  orchestrator: "Ask the orchestrator to start a project, triage issues or check on work…",
-  pm: "Message the project manager…",
-  agent: "Message the agent — @ to mention files, / for commands and skills",
-};
+/** Placeholder text for a session role, in the given locale. */
+export function composerPlaceholder(role: Session["role"], locale: Locale): string {
+  const key = {
+    orchestrator: "shell.composer.orchestratorPlaceholder",
+    pm: "shell.composer.pmPlaceholder",
+    agent: "shell.composer.agentPlaceholder",
+  }[role];
+  return translate(key, locale);
+}
+
+/** Reactive placeholder for a role, following the current UI locale. */
+export function useComposerPlaceholder(role: Session["role"]): string {
+  const locale = useLocaleStore((s) => s.locale);
+  return composerPlaceholder(role, locale);
+}
 
 /** A draft can be sent with text, attachments or both. */
 export const canSendDraft = (draft: Draft) =>

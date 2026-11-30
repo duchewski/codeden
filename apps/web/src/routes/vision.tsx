@@ -13,23 +13,25 @@ import { useClient } from "@/lib/api";
 import { factoryKeys, useVision } from "@/lib/factory";
 import { useProject } from "@/lib/queries";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import { PageHeader } from "./page-header";
 
-const SECTIONS: { key: keyof Omit<ParsedVision, "protectedAreas">; label: string }[] = [
-  { key: "goals", label: "Goals" },
-  { key: "users", label: "Target users" },
-  { key: "principles", label: "Principles" },
-  { key: "outOfScope", label: "Out of scope" },
-  { key: "qualityBar", label: "Quality bar" },
+const SECTIONS: { key: keyof Omit<ParsedVision, "protectedAreas">; labelKey: string }[] = [
+  { key: "goals", labelKey: "vision.section.goals" },
+  { key: "users", labelKey: "vision.section.users" },
+  { key: "principles", labelKey: "vision.section.principles" },
+  { key: "outOfScope", labelKey: "vision.section.outOfScope" },
+  { key: "qualityBar", labelKey: "vision.section.qualityBar" },
 ];
 
 /** What the server will read from the draft: sections and the protected areas. */
 function VisionPreview({ parsed, extraPaths }: { parsed: ParsedVision; extraPaths: string[] }) {
+  const { t } = useTranslation();
   const { globs, topics } = parsed.protectedAreas;
   return (
     <div className="space-y-5" data-testid="vision-preview">
       <div>
-        <SectionLabel className="mb-2">Sections</SectionLabel>
+        <SectionLabel className="mb-2">{t("vision.sections")}</SectionLabel>
         <div className="space-y-1 text-[13px]">
           {SECTIONS.map((s) => {
             const n = parsed[s.key].length;
@@ -41,7 +43,7 @@ function VisionPreview({ parsed, extraPaths }: { parsed: ParsedVision; extraPath
                     n ? "bg-status-done" : "bg-status-waiting",
                   )}
                 />
-                <span className={n ? "" : "text-muted-foreground"}>{s.label}</span>
+                <span className={n ? "" : "text-muted-foreground"}>{t(s.labelKey)}</span>
                 <span className="ml-auto text-3xs text-muted-foreground tabular-nums">
                   {n || "empty"}
                 </span>
@@ -52,39 +54,37 @@ function VisionPreview({ parsed, extraPaths }: { parsed: ParsedVision; extraPath
       </div>
       <div>
         <SectionLabel className="mb-2 flex items-center gap-1.5">
-          <ShieldAlert className="size-3.5" /> Protected areas
+          <ShieldAlert className="size-3.5" /> {t("vision.protectedAreas")}
         </SectionLabel>
-        <p className="mb-2 text-2xs text-muted-foreground">
-          Changes that touch these are never merged by the factory; they come to your inbox.
-        </p>
+        <p className="mb-2 text-2xs text-muted-foreground">{t("vision.protectedAreasHelp")}</p>
         <div className="flex flex-wrap gap-1" data-testid="protected-globs">
           {globs.map((g) => (
             <code key={g} className="rounded bg-muted px-1.5 py-0.5 font-mono text-3xs">
               {g}
             </code>
           ))}
-          {globs.length === 0 && <span className="text-2xs text-status-waiting">No paths</span>}
+          {globs.length === 0 && (
+            <span className="text-2xs text-status-waiting">{t("vision.noPaths")}</span>
+          )}
         </div>
         {topics.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1" data-testid="protected-topics">
-            {topics.map((t) => (
+            {topics.map((topic) => (
               <span
-                key={t}
+                key={topic}
                 className="rounded-full border border-status-waiting/30 bg-status-waiting/8 px-2 py-0.5 text-3xs text-status-waiting"
               >
-                {t}
+                {topic}
               </span>
             ))}
           </div>
         )}
         {topics.length > 0 && (
-          <p className="mt-1.5 text-3xs text-muted-foreground">
-            Topics are also searched for in PR titles and descriptions.
-          </p>
+          <p className="mt-1.5 text-3xs text-muted-foreground">{t("vision.topicsHelp")}</p>
         )}
         {extraPaths.length > 0 && (
           <p className="mt-2 text-3xs text-muted-foreground">
-            Plus from the limits: <span className="font-mono">{extraPaths.join(", ")}</span>
+            {t("vision.plusFromLimits")} <span className="font-mono">{extraPaths.join(", ")}</span>
           </p>
         )}
       </div>
@@ -94,6 +94,7 @@ function VisionPreview({ parsed, extraPaths }: { parsed: ParsedVision; extraPath
 
 /** Vision editor (§10.1): required for the software and dark factory; agents work to it. */
 export function VisionPage({ projectId }: { projectId: string }) {
+  const { t } = useTranslation();
   const client = useClient();
   const queryClient = useQueryClient();
   const project = useProject(projectId);
@@ -110,9 +111,9 @@ export function VisionPage({ projectId }: { projectId: string }) {
       setReview(false);
       queryClient.setQueryData(factoryKeys.vision(projectId), res);
       void queryClient.invalidateQueries({ queryKey: ["factory", "status", projectId] });
-      toast.success("Vision saved", { description: res.path });
+      toast.success(t("vision.saved"), { description: res.path });
     },
-    onError: (e) => toast.error("Couldn't save the vision", { description: e.message }),
+    onError: (e) => toast.error(t("vision.saveFailed"), { description: e.message }),
   });
   const exists = data?.exists ?? false;
   const dirty = draft !== null && (draft !== saved || !exists);
@@ -127,11 +128,11 @@ export function VisionPage({ projectId }: { projectId: string }) {
           <>
             <Button size="sm" variant="ghost" asChild>
               <Link to="/projects/$projectId" params={{ projectId }}>
-                <ChevronLeft /> Project
+                <ChevronLeft /> {t("vision.projectButton")}
               </Link>
             </Button>
             <Button size="sm" disabled={!dirty} onClick={() => setReview(true)}>
-              {exists ? "Review & save" : "Create vision file"}
+              {exists ? t("vision.reviewAndSave") : t("vision.createFile")}
             </Button>
           </>
         }
@@ -159,10 +160,7 @@ export function VisionPage({ projectId }: { projectId: string }) {
           )}
         </div>
         <aside className="hidden w-80 shrink-0 overflow-y-auto p-5 scroll-thin lg:block">
-          <p className="mb-5 text-[13px] text-muted-foreground">
-            The PM scores every candidate against this file and the reviewer checks changes against
-            it. Keep it short and concrete.
-          </p>
+          <p className="mb-5 text-[13px] text-muted-foreground">{t("vision.sidebarHelp")}</p>
           <VisionPreview parsed={parsed} extraPaths={project?.factoryLimits.protectedPaths ?? []} />
         </aside>
       </div>

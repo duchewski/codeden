@@ -5,16 +5,18 @@ import { toast } from "sonner";
 import { useClient } from "@/lib/api";
 import { useSnapshotData } from "@/lib/queries";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 
 const fallback = defaultSettings();
 
 /** Current settings plus a patch function (validated server-side by re-parsing). */
 export function useSettings(): { settings: Settings; update: (patch: SettingsPatch) => void } {
   const client = useClient();
+  const { t } = useTranslation();
   const settings = useSnapshotData((s) => s.settings, fallback);
   const m = useMutation({
     mutationFn: (patch: SettingsPatch) => client.updateSettings(patch),
-    onError: (e) => toast.error("Setting not saved", { description: e.message }),
+    onError: (e) => toast.error(t("common.settingNotSaved"), { description: e.message }),
   });
   return { settings, update: (patch) => m.mutate(patch) };
 }

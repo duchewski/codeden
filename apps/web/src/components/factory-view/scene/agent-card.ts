@@ -1,5 +1,15 @@
 import { AREA_LABEL } from "@/components/factory/meta";
+import { type Locale, t, useLocaleStore } from "@/stores/locale";
 import type { AgentRole, AgentStatus, AgentStep, BlockedOn, SceneAgent } from "./agents";
+
+/**
+ * Labels resolve at call time, never at module load: LanguagePicker can change the locale without
+ * a page reload. Capturing `useLocaleStore.getState().locale` in a module-level constant would freeze
+ * every label at the language that happened to be active on first import. React callers pass the
+ * locale from `useTranslation()` (which also subscribes them to changes); non-React helpers can omit
+ * it and read the store at call time.
+ */
+const currentLocale = (): Locale => useLocaleStore.getState().locale;
 
 /**
  * What an agent's card says about it on hover or keyboard focus (#264): its role, the item
@@ -8,45 +18,53 @@ import type { AgentRole, AgentStatus, AgentStep, BlockedOn, SceneAgent } from ".
  * component only lays it out. The same facts name the agent's button for screen readers.
  */
 
-export const ROLE_LABEL: Record<AgentRole, string> = {
-  builder: "Builder",
-  reviewer: "Reviewer",
-  rebaser: "Rebaser",
-  integrator: "Integrator",
-  scout: "Scout",
-  area: "Area reviewer",
-  pm: "Project manager",
-};
+export function ROLE_LABEL(locale: Locale = currentLocale()): Record<AgentRole, string> {
+  return {
+    builder: t("factory.agents.builder", locale),
+    reviewer: t("factory.agents.reviewer", locale),
+    rebaser: "Rebaser",
+    integrator: "Integrator",
+    scout: "Scout",
+    area: "Area reviewer",
+    pm: "Project manager",
+  };
+}
 
-export const STEP_LABEL: Record<AgentStep, string> = {
-  reproducing: "Reproducing",
-  analyzing: "Analyzing",
-  implementing: "Implementing",
-  revising: "Revising",
-  reviewing: "Reviewing",
-  rebasing: "Rebasing",
-  merging: "Merging",
-  watching_ci: "Watching CI",
-};
+export function STEP_LABEL(locale: Locale = currentLocale()): Record<AgentStep, string> {
+  return {
+    reproducing: "Reproducing",
+    analyzing: "Analyzing",
+    implementing: "Implementing",
+    revising: "Revising",
+    reviewing: "Reviewing",
+    rebasing: "Rebasing",
+    merging: "Merging",
+    watching_ci: t("factory.view.spray.watchingCi", locale),
+  };
+}
 
-export const STATUS_LABEL: Record<AgentStatus, string> = {
-  working: "Working",
-  thinking: "Thinking",
-  approval: "Waiting for approval",
-  blocked: "Blocked",
-  done: "Done",
-  idle: "Idle",
-};
+export function STATUS_LABEL(locale: Locale = currentLocale()): Record<AgentStatus, string> {
+  return {
+    working: "Working",
+    thinking: "Thinking",
+    approval: t("factory.view.spray.waitingApproval", locale),
+    blocked: "Blocked",
+    done: t("factory.meta.step.done", locale),
+    idle: "Idle",
+  };
+}
 
-const BLOCKED_LABEL: Record<BlockedOn, string> = {
-  ci: "waits for CI",
-  conflicts: "merge conflicts to resolve",
-  agent: "waits for a free agent",
-  turn: "waits its turn to merge",
-  person: "waits on a person",
-  failed: "its session failed",
-  cut_off: "its session was cut off",
-};
+function blockedLabel(locale: Locale = currentLocale()): Record<BlockedOn, string> {
+  return {
+    ci: "waits for CI",
+    conflicts: t("factory.view.spray.mergeConflicts", locale),
+    agent: t("factory.view.spray.freeAgent", locale),
+    turn: t("factory.view.spray.itsTurn", locale),
+    person: t("factory.view.spray.needsPerson", locale),
+    failed: t("factory.view.spray.sessionFailed", locale),
+    cut_off: t("factory.view.spray.sessionCut", locale),
+  };
+}
 
 export interface AgentCardModel {
   role: string;
@@ -75,13 +93,14 @@ export function stepTime(ms: number): string {
   return d === 1 ? "1 day" : `${d} days`;
 }
 
-function stepOf(a: SceneAgent): string {
+function stepOf(a: SceneAgent, locale: Locale): string {
   if (!a.step) return a.activity ?? "—";
   const queued = a.step === "merging" ? a.card?.pr?.queuePosition : null;
-  return queued ? `${STEP_LABEL[a.step]} (number ${queued} in line)` : STEP_LABEL[a.step];
+  const label = STEP_LABEL(locale)[a.step];
+  return queued ? `${label} (number ${queued} in line)` : label;
 }
 
-export function agentCard(a: SceneAgent, now: number): AgentCardModel {
+export function agentCard(a: SceneAgent, now: number, locale: Locale = currentLocale()): AgentCardModel {
   const w = a.card?.item;
   const pr = a.card?.pr?.pr ?? w?.pr ?? w?.ownedPr ?? null;
   const refs = w
@@ -93,18 +112,20 @@ export function agentCard(a: SceneAgent, now: number): AgentCardModel {
   return {
     role:
       a.role === "area" && a.area
-        ? `${ROLE_LABEL.area} · ${AREA_LABEL[a.area]}`
-        : ROLE_LABEL[a.role],
+        ? `${ROLE_LABEL(locale).area} · ${AREA_LABEL(locale)[a.area]}`
+        : ROLE_LABEL(locale)[a.role],
     refs,
     title: w?.title ?? null,
-    step: stepOf(a),
-    model: [a.provider, a.model].filter(Boolean).join(" · ") || "No session yet",
+    step: stepOf(a, locale),
+    model:
+      [a.provider, a.model].filter(Boolean).join(" · ") ||
+      t("factory.view.spray.noSession", locale),
     progress: a.progress,
     inStep: Number.isNaN(since) ? null : stepTime(Math.max(0, now - since)),
     status:
       a.status === "blocked" && a.blockedOn
-        ? `${STATUS_LABEL.blocked}: ${BLOCKED_LABEL[a.blockedOn]}`
-        : STATUS_LABEL[a.status],
+        ? `${STATUS_LABEL(locale).blocked}: ${blockedLabel(locale)[a.blockedOn]}`
+        : STATUS_LABEL(locale)[a.status],
     statusKind: a.status,
   };
 }

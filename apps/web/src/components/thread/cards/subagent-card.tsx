@@ -7,6 +7,7 @@ import { subagentStatsParts, subagentStatsTitle } from "@/lib/format";
 import { threadItems } from "@/lib/transcript/reducer";
 import { cn } from "@/lib/utils";
 import { useLayoutStore } from "@/stores/layout";
+import { useTranslation } from "@/stores/locale";
 import { useTranscriptsStore } from "@/stores/transcripts";
 import { entryLabel } from "../work/tool-meta";
 
@@ -38,6 +39,7 @@ function useChildActivity(
  * (§7.3).
  */
 export function SubagentCard({ item, sessionId }: { item: ItemOf<"subagent">; sessionId: string }) {
+  const { t } = useTranslation();
   const openChild = useLayoutStore((s) => s.openChildThread);
   const { line, steps } = useChildActivity(sessionId, item.childThreadId);
   const { cost, billing } = useSubagentCost(sessionId, item);
@@ -87,7 +89,9 @@ export function SubagentCard({ item, sessionId }: { item: ItemOf<"subagent">; se
             <CheckCircle2 className="size-3 shrink-0 text-status-done" />
           )}
           <span className={cn("truncate", running && "text-shine")}>
-            {running ? (line ?? "Starting…") : (item.summary ?? (failed ? "Failed" : "Finished"))}
+            {running
+              ? (line ?? t("shell.work.starting"))
+              : (item.summary ?? (failed ? "Failed" : "Finished"))}
           </span>
           {stats.length > 0 ? (
             <span
@@ -107,7 +111,7 @@ export function SubagentCard({ item, sessionId }: { item: ItemOf<"subagent">; se
         </span>
       </span>
       <span className="flex shrink-0 items-center gap-1 self-center text-2xs text-muted-foreground opacity-70 transition-opacity group-hover:opacity-100">
-        Open <ArrowUpRight className="size-3.5" />
+        {t("thread.subagent.open")} <ArrowUpRight className="size-3.5" />
       </span>
     </button>
   );

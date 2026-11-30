@@ -8,6 +8,7 @@ import {
   TOO_OLD,
 } from "@/components/composer/model-picker/logic";
 import { useSetupStatus, useSnapshotData } from "@/lib/queries";
+import { useTranslation } from "@/stores/locale";
 
 /** The agent knobs of the factory's tuning: who builds and who reviews, on which model. */
 export type AgentsDraft = Pick<
@@ -52,10 +53,11 @@ export function AgentsTuning({
   onChange: (next: AgentsDraft) => void;
 }) {
   const id = useId();
+  const { t } = useTranslation();
   return (
     <div className="space-y-3 border-t border-border pt-4" data-testid="agents-tuning">
       <div>
-        <p className="text-[13px] font-medium">Agents</p>
+        <p className="text-[13px] font-medium">{t("factory.agents.title")}</p>
         <p className="text-3xs text-muted-foreground">
           A reviewer on a different provider from the builder gives the most independent review.
           Docs builds can run on a cheaper model. Providers that aren't signed in, are too old to
@@ -65,7 +67,7 @@ export function AgentsTuning({
       <div className="grid gap-3 sm:grid-cols-2">
         <AgentPicker
           id={`${id}-b`}
-          label="Builder"
+          label={t("factory.agents.builder")}
           provider={value.builderProvider}
           model={value.builderModel}
           meanwhile="builders start on another available provider"
@@ -88,7 +90,7 @@ export function AgentsTuning({
         />
         <AgentPicker
           id={`${id}-r`}
-          label="Reviewer"
+          label={t("factory.agents.reviewer")}
           provider={value.reviewerProvider}
           model={value.reviewerModel}
           autoLabel="Automatic (a different provider from the builder)"
@@ -201,6 +203,7 @@ function ProviderSelect({
   meanwhile: string;
   onChange: (provider: string) => void;
 }) {
+  const { t } = useTranslation();
   const chosen = providers.find((p) => p.id === value);
   const availability = chosen ? providerAvailability(chosen.id, checks) : null;
   let help: ReactNode;
@@ -209,7 +212,7 @@ function ProviderSelect({
     const why =
       availability.reason === TOO_OLD && availability.detail
         ? availability.detail
-        : `${chosen.displayName}: ${lowerFirst(availability.reason ?? "Not ready")}`;
+        : `${chosen.displayName}: ${lowerFirst(availability.reason ?? t("factory.agents.notReady"))}`;
     help = (
       <span className="text-status-waiting">
         {why}
@@ -251,6 +254,7 @@ function ModelSelect({
   value: string | null;
   onChange: (model: string | null) => void;
 }) {
+  const { t } = useTranslation();
   const models = provider?.models ?? [];
   const known = value === null || models.some((m) => m.id === value);
   return (
@@ -262,7 +266,9 @@ function ModelSelect({
         disabled={!provider}
         onChange={(e) => onChange(e.target.value || null)}
       >
-        <option value="">{provider ? "Provider default" : "Choose a provider first"}</option>
+        <option value="">
+          {provider ? t("factory.agents.providerDefault") : "Choose a provider first"}
+        </option>
         {models.map((m) => (
           <option key={m.id} value={m.id}>
             {m.label}

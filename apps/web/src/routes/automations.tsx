@@ -12,28 +12,26 @@ import { Button } from "@/components/ui/button";
 import { useAutomations } from "@/lib/automations";
 import { useProject } from "@/lib/queries";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/stores/locale";
 import { PageHeader } from "./page-header";
 
 export type AutomationsTab = "automations" | "runs" | "templates";
 
-const TABS: { id: AutomationsTab; label: string }[] = [
-  { id: "automations", label: "Automations" },
-  { id: "runs", label: "Runs" },
-  { id: "templates", label: "Templates" },
-];
+const TABS: AutomationsTab[] = ["automations", "runs", "templates"];
 
 /** A project's automations (§10): the list with switches, runs history and templates. */
 export function AutomationsPage({ projectId, tab }: { projectId: string; tab: AutomationsTab }) {
   const project = useProject(projectId);
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const { data } = useAutomations(projectId);
   if (!project) return null;
   const on = data?.automations.filter((i) => i.states[0]?.enabled).length ?? 0;
-  const go = (t: AutomationsTab) =>
+  const go = (tabId: AutomationsTab) =>
     void navigate({
       to: "/projects/$projectId/automations",
       params: { projectId },
-      search: t === "automations" ? {} : { tab: t },
+      search: tabId === "automations" ? {} : { tab: tabId },
       replace: true,
     });
 
@@ -44,17 +42,21 @@ export function AutomationsPage({ projectId, tab }: { projectId: string; tab: Au
         title={
           <span className="flex items-center gap-1.5">
             {project.name} <span className="text-muted-foreground">/</span>
-            <Workflow className="size-3.5 text-muted-foreground" /> Automations
+            <Workflow className="size-3.5 text-muted-foreground" />{" "}
+            {t("automations.header.breadcrumb")}
           </span>
         }
-        meta={`${on} of ${data?.automations.length ?? 0} on`}
+        meta={t("automations.header.enabledCount", {
+          on,
+          total: data?.automations.length ?? 0,
+        })}
         actions={
           <>
             <ExportAllButton projectId={projectId} />
             <ImportDialog projectId={projectId} />
             <Button size="sm" asChild>
               <Link to="/projects/$projectId/automations/new" params={{ projectId }}>
-                <Plus /> New automation
+                <Plus /> {t("automations.header.new")}
               </Link>
             </Button>
           </>
@@ -64,19 +66,19 @@ export function AutomationsPage({ projectId, tab }: { projectId: string; tab: Au
         className="flex h-10 shrink-0 items-end gap-4 overflow-x-auto border-b border-border px-4 sm:px-6"
         role="tablist"
       >
-        {TABS.map((t) => (
+        {TABS.map((tabId) => (
           <button
-            key={t.id}
+            key={tabId}
             type="button"
             role="tab"
-            aria-selected={tab === t.id}
-            onClick={() => go(t.id)}
+            aria-selected={tab === tabId}
+            onClick={() => go(tabId)}
             className={cn(
               "-mb-px border-b-2 border-transparent pb-2 text-[13px] text-muted-foreground hover:text-foreground",
-              tab === t.id && "border-primary text-foreground",
+              tab === tabId && "border-primary text-foreground",
             )}
           >
-            {t.label}
+            {t(`automations.tabs.${tabId}`)}
           </button>
         ))}
       </div>
@@ -90,7 +92,7 @@ export function AutomationsPage({ projectId, tab }: { projectId: string; tab: Au
             <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
               <AutomationsPanel projectId={projectId} />
               <aside>
-                <SectionLabel className="mb-2">Next</SectionLabel>
+                <SectionLabel className="mb-2">{t("automations.aside.next")}</SectionLabel>
                 <NextRuns projectId={projectId} />
               </aside>
             </div>

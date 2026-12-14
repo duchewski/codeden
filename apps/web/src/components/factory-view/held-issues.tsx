@@ -24,7 +24,7 @@ export function HeldIssues({ held }: { held: FactoryHeldIssue[] }) {
             key={h.issue.number}
             href={h.issue.url}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="block rounded-md border border-dashed border-border px-2 py-1.5 transition-colors hover:bg-accent/60"
             title={`Held${who ? ` by ${who}${since}` : ""}: ${heldReason(h)}. The factory skips it until the ${FACTORY_HOLD_LABEL} label comes off.`}
             data-testid="factory-held-issue"

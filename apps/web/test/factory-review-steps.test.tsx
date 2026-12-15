@@ -19,6 +19,7 @@ import { ClientProvider } from "@/lib/api";
 import { createMockClient } from "@/lib/api/mock";
 import { FactoryItemPage } from "@/routes/factory-item";
 import { renderWithClient } from "./utils";
+import { type Locale } from "@/stores/locale";
 
 /**
  * #392: the two factory steps that ask a person to read and judge. The spec to approve came after
@@ -71,7 +72,8 @@ describe("approving a spec on the item page (#392)", () => {
   });
 
   it("has words for every outcome of the first step", () => {
-    expect(OUTCOME_LABEL).toEqual({
+    const locale: Locale = "en";
+    expect(OUTCOME_LABEL(locale)).toEqual({
       reproduced: "Reproduced",
       not_reproduced: "Not reproduced",
       implement: "Build it",
@@ -79,7 +81,7 @@ describe("approving a spec on the item page (#392)", () => {
       needs_info: "Needs more information",
       out_of_scope: "Out of scope",
     });
-    expect(Object.keys(OUTCOME_LABEL).sort()).toEqual([...InvestigationOutcome.options].sort());
+    expect(Object.keys(OUTCOME_LABEL(locale)).sort()).toEqual([...InvestigationOutcome.options].sort());
   });
 });
 

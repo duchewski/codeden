@@ -100,7 +100,11 @@ function stepOf(a: SceneAgent, locale: Locale): string {
   return queued ? `${label} (number ${queued} in line)` : label;
 }
 
-export function agentCard(a: SceneAgent, now: number, locale: Locale = currentLocale()): AgentCardModel {
+export function agentCard(
+  a: SceneAgent,
+  now: number,
+  locale: Locale = currentLocale(),
+): AgentCardModel {
   const w = a.card?.item;
   const pr = a.card?.pr?.pr ?? w?.pr ?? w?.ownedPr ?? null;
   const refs = w

@@ -23,9 +23,7 @@ import { type Locale, t, useLocaleStore } from "@/stores/locale";
 const currentLocale = (): Locale => useLocaleStore.getState().locale;
 
 /** The autonomy ladder (§10.1), climbed one step at a time. */
-export function MODES(
-  locale: Locale = currentLocale(),
-): {
+export function MODES(locale: Locale = currentLocale()): {
   id: AutonomyMode;
   label: string;
   summary: string;

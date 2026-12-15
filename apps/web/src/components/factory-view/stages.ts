@@ -26,9 +26,7 @@ const currentLocale = (): Locale => useLocaleStore.getState().locale;
  */
 
 /** The stages, left to right. */
-export function VIEW_STAGES(
-  locale: Locale = currentLocale(),
-) {
+export function VIEW_STAGES(locale: Locale = currentLocale()) {
   return [
     {
       id: "intake",
@@ -284,7 +282,9 @@ function activityOf(
     pr?.note ??
     w.note ??
     (w.stage === "watching" ? "Watching CI on the default branch" : null) ??
-    (w.stage === "merged" ? t("factory.meta.prState.merged", locale) : stepLabel(w.step, w.type, locale))
+    (w.stage === "merged"
+      ? t("factory.meta.prState.merged", locale)
+      : stepLabel(w.step, w.type, locale))
   );
 }
 

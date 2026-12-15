@@ -18,6 +18,7 @@ import { factoryKeys } from "@/lib/factory";
 import { ago } from "@/lib/format";
 import { useSessionLookups } from "@/lib/queries";
 import { cn } from "@/lib/utils";
+import type { Locale } from "@/stores/locale";
 import { CheckPill } from "./factory-columns";
 import { costFact, costTitle, hasCost } from "./item-cost";
 import { CHECK_HELP, OUTCOME_LABEL, TYPE_LABEL } from "./meta";
@@ -101,13 +102,13 @@ export function CostValue({ cost }: { cost: FactoryItemCost | null }) {
 }
 
 /** One merge check with its result. */
-export function CheckRow({ check }: { check: MergeCheck }) {
+export function CheckRow({ check, locale }: { check: MergeCheck; locale: Locale }) {
   return (
     <div className="flex items-start gap-3 border-b border-border px-3.5 py-2.5 last:border-0">
       <CheckPill check={check} />
       <div className="min-w-0 flex-1 text-2xs">
         <p className={cn(check.state === "fail" && "text-status-failed")}>
-          {check.detail ?? CHECK_HELP[check.name]}
+          {check.detail ?? CHECK_HELP(locale)[check.name]}
         </p>
         {check.escalate && (
           <p className="mt-0.5 flex items-center gap-1 text-status-waiting">
@@ -121,7 +122,7 @@ export function CheckRow({ check }: { check: MergeCheck }) {
 }
 
 /** The first step's result: the bug's reproduction or the feature's analysis. */
-export function InvestigationCard({ item }: { item: FactoryItem }) {
+export function InvestigationCard({ item, locale }: { item: FactoryItem; locale: Locale }) {
   const inv = item.investigation;
   if (!inv) return null;
   const ok = inv.outcome === "reproduced" || inv.outcome === "implement";
@@ -132,7 +133,7 @@ export function InvestigationCard({ item }: { item: FactoryItem }) {
       </SectionLabel>
       <div className="rounded-xl border border-border bg-card p-4 text-[13px]">
         <p className={cn("font-medium", ok ? "text-status-done" : "text-status-waiting")}>
-          {OUTCOME_LABEL[inv.outcome]}
+          {OUTCOME_LABEL(locale)[inv.outcome]}
         </p>
         <p className="mt-1 leading-relaxed">{inv.summary}</p>
         {inv.testPath && (
@@ -152,7 +153,15 @@ export function InvestigationCard({ item }: { item: FactoryItem }) {
 }
 
 /** What you can do with the item: let it in, change its pipeline, or retry it. */
-export function ItemActions({ item, projectId }: { item: FactoryItem; projectId: string }) {
+export function ItemActions({
+  item,
+  projectId,
+  locale,
+}: {
+  item: FactoryItem;
+  projectId: string;
+  locale: Locale;
+}) {
   const client = useClient();
   const queryClient = useQueryClient();
   const done = (title: string) => () => {
@@ -229,7 +238,7 @@ export function ItemActions({ item, projectId }: { item: FactoryItem; projectId:
             disabled={setType.isPending || item.type === t}
             onClick={() => setType.mutate(t)}
           >
-            {TYPE_LABEL[t]}
+            {TYPE_LABEL(locale)[t]}
           </Button>
         ))}
       </fieldset>

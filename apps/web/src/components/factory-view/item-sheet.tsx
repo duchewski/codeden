@@ -177,7 +177,7 @@ function Body({ projectId, card }: { projectId: string; card: ViewCard }) {
         ) : (
           <div className="overflow-hidden rounded-xl border border-border bg-card">
             {item.checks.map((c) => (
-              <CheckRow key={c.name} check={c} />
+              <CheckRow key={c.name} check={c} locale={locale} />
             ))}
           </div>
         )}

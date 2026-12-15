@@ -1,4 +1,4 @@
-import type { Project } from "@codeden/contracts";
+import type { FactoryLoopState, Project } from "@codeden/contracts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation } from "@tanstack/react-router";
 import { AlertTriangle, Factory, FileText, Newspaper, Play, SlidersHorizontal } from "lucide-react";
@@ -10,7 +10,7 @@ import { useClient } from "@/lib/api";
 import { factoryKeys, useFactoryStatus } from "@/lib/factory";
 import { ago, compact, usd } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { useTranslation } from "@/stores/locale";
+import { type Locale, useTranslation } from "@/stores/locale";
 import { AutonomyDialog, ExperimentalBadge } from "./autonomy-dialog";
 import { DrainChip } from "./drain-chip";
 import { FactoryRunButtons, OpenFactoryViewButton } from "./factory-actions";
@@ -55,8 +55,16 @@ function Meter(props: {
   );
 }
 
-function LoopState({ state, stopped }: { state: keyof typeof LOOP_LABEL; stopped: boolean }) {
-  const loop = LOOP_LABEL[stopped ? "stopped" : state];
+function LoopState({
+  state,
+  stopped,
+  locale,
+}: {
+  state: FactoryLoopState;
+  stopped: boolean;
+  locale: Locale;
+}) {
+  const loop = LOOP_LABEL(locale)[stopped ? "stopped" : state];
   return (
     <span
       className={cn(
@@ -78,7 +86,7 @@ function LoopState({ state, stopped }: { state: keyof typeof LOOP_LABEL; stopped
  * agent pool and budget, merge checks, recent results and the issues ignored for their author.
  */
 export function FactoryPanel({ project }: { project: Project }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const projectId = project.id;
   const client = useClient();
   const queryClient = useQueryClient();
@@ -126,7 +134,7 @@ export function FactoryPanel({ project }: { project: Project }) {
         </span>
         <div>
           <div className="flex items-center gap-2 text-[14px] font-medium">
-            {MODE_LABEL[f.mode]}
+            {MODE_LABEL(locale)[f.mode]}
             {f.experimental && <ExperimentalBadge />}
           </div>
           <div className="text-2xs text-muted-foreground">
@@ -199,11 +207,11 @@ export function FactoryPanel({ project }: { project: Project }) {
               {f.drain && !stopped ? (
                 <DrainChip f={f} />
               ) : (
-                <LoopState state={f.loopState} stopped={stopped} />
+                <LoopState state={f.loopState} stopped={stopped} locale={locale} />
               )}
             </span>
           </div>
-          <PipelineDiagram f={f} />
+          <PipelineDiagram f={f} locale={locale} />
         </div>
         <div className="flex flex-wrap gap-2">
           <Meter
@@ -254,7 +262,7 @@ export function FactoryPanel({ project }: { project: Project }) {
             display={`${f.consecutiveFailures} / ${f.limits.pauseAfterConsecutiveFailures}`}
           />
         </div>
-        <PullRequestsCard projectId={projectId} pullRequests={f.pullRequests} />
+        <PullRequestsCard projectId={projectId} pullRequests={f.pullRequests} locale={locale} />
         <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-3">
           <ChecksColumn projectId={projectId} checks={f.mergeChecks} />
           <RecentColumn projectId={projectId} recent={f.recent} />

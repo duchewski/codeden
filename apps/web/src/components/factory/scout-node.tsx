@@ -2,6 +2,7 @@ import type { ScoutStatus } from "@codeden/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { InfoHint } from "@/components/common/info-hint";
 import { StatusDot } from "@/components/common/status-dot";
+import { type Locale, useTranslation } from "@/stores/locale";
 import { HeldFollowUps } from "./held-follow-ups";
 import { AREA_LABEL, REVIEW_AREAS_HELP, ROUND_HELP, SCOUT_HELP } from "./meta";
 import { Badge } from "./node-badge";
@@ -14,11 +15,13 @@ export function ScoutNode({
   projectId,
   scout,
   scheduled = true,
+  locale,
 }: {
   projectId: string;
   scout: ScoutStatus;
   /** False when scheduled rounds are off (`minBacklog` 0): it only runs when started. */
   scheduled?: boolean;
+  locale: Locale;
 }) {
   const navigate = useNavigate();
   const phase =
@@ -73,14 +76,14 @@ export function ScoutNode({
                 void navigate({ to: "/sessions/$sessionId", params: { sessionId: l.sessionId } })
               }
               className="flex items-center gap-1 rounded-md border border-border px-1 text-[10px] hover:border-primary/60"
-              title={`${AREA_LABEL[l.area]} review: ${l.reported ? "reported" : "reviewing"}`}
-              aria-label={`${AREA_LABEL[l.area]} review: ${l.reported ? "reported" : "reviewing"}. Open its session`}
+              title={`${AREA_LABEL(locale)[l.area]} review: ${l.reported ? "reported" : "reviewing"}`}
+              aria-label={`${AREA_LABEL(locale)[l.area]} review: ${l.reported ? "reported" : "reviewing"}. Open its session`}
             >
               <StatusDot
                 tone={l.active ? "running" : l.reported ? "done" : "idle"}
                 className="size-1.5 [&>span]:size-1.5"
               />
-              {AREA_LABEL[l.area]}
+              {AREA_LABEL(locale)[l.area]}
             </button>
           ))}
           <InfoHint label="review areas">{REVIEW_AREAS_HELP}</InfoHint>

@@ -106,7 +106,9 @@ export function AutonomyDialog({
       }),
     onSuccess: (res) => {
       toast.success(
-        same ? "Settings saved" : `${project.name} is now a ${MODE_LABEL(locale)[res.mode].toLowerCase()}`,
+        same
+          ? "Settings saved"
+          : `${project.name} is now a ${MODE_LABEL(locale)[res.mode].toLowerCase()}`,
       );
       void queryClient.invalidateQueries({ queryKey: factoryKeys.all });
       onOpenChange(false);
@@ -208,8 +210,8 @@ export function AutonomyDialog({
         )}
         {!factory && isFactoryMode(project.autonomyMode) && (
           <p className="text-2xs text-muted-foreground">
-            Leaving the {MODE_LABEL(locale)[project.autonomyMode].toLowerCase()} stops the factory loop; its
-            open pull requests stay open for you.
+            Leaving the {MODE_LABEL(locale)[project.autonomyMode].toLowerCase()} stops the factory
+            loop; its open pull requests stay open for you.
           </p>
         )}
         <DialogFooter>
@@ -233,6 +235,7 @@ export function AutonomyDialog({
 /** The project's mode as a button that opens the autonomy dialog. */
 export function AutonomyModeButton({ project }: { project: Project }) {
   const [open, setOpen] = useState(false);
+  const { locale } = useTranslation();
   return (
     <>
       <button

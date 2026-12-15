@@ -8,6 +8,7 @@ import { heldReason } from "@/components/factory-view/held-issues";
 import { statusTone, type Tone } from "@/lib/format";
 import { useSnapshot } from "@/lib/queries";
 import { cn } from "@/lib/utils";
+import { type Locale, useTranslation } from "@/stores/locale";
 import { issueHelp, LANE_HELP, REVISE_HELP, stepHelp, stepLabel, TYPE_LABEL } from "./meta";
 import { Badge, type Kind } from "./node-badge";
 import { ScoutNode } from "./scout-node";
@@ -188,8 +189,8 @@ function Fan({ side }: { side: "out" | "in" }) {
   );
 }
 
-function Lane({ type, children }: { type: WorkType; children: ReactNode }) {
-  const label = TYPE_LABEL[type];
+function Lane({ type, locale, children }: { type: WorkType; locale: Locale; children: ReactNode }) {
+  const label = TYPE_LABEL(locale)[type];
   return (
     <div
       className="relative flex items-center gap-1 rounded-lg border border-border bg-[repeating-linear-gradient(135deg,transparent,transparent_6px,var(--color-muted)_6px,var(--color-muted)_7px)] px-2 pt-5 pb-2"
@@ -199,7 +200,7 @@ function Lane({ type, children }: { type: WorkType; children: ReactNode }) {
       <span className="absolute top-1 left-2 flex items-center gap-1 font-mono text-[9.5px] tracking-widest text-muted-foreground uppercase">
         {label}
         <InfoHint label={`the ${label} lane`} side="right">
-          {LANE_HELP[type]}
+          {LANE_HELP(locale)[type]}
         </InfoHint>
       </span>
       {children}
@@ -226,7 +227,7 @@ function Revise({ count }: { count: number }) {
 }
 
 /** The live pipeline diagram of a software or dark factory. */
-export function PipelineDiagram({ f }: { f: FactoryStatus }) {
+export function PipelineDiagram({ f, locale }: { f: FactoryStatus; locale: Locale }) {
   const { data } = useSnapshot();
   const projectId = f.projectId;
   const sessionStatus = new Map(data?.sessions.map((s) => [s.id, s.status]) ?? []);
@@ -270,7 +271,12 @@ export function PipelineDiagram({ f }: { f: FactoryStatus }) {
       <div className="flex min-w-[880px] items-stretch gap-1 py-2">
         {dark && f.scout && (
           <div className="flex items-center gap-1">
-            <ScoutNode projectId={projectId} scout={f.scout} scheduled={f.tuning.minBacklog > 0} />
+            <ScoutNode
+              projectId={projectId}
+              scout={f.scout}
+              scheduled={f.tuning.minBacklog > 0}
+              locale={locale}
+            />
             <Arrow dashed />
           </div>
         )}
@@ -321,7 +327,7 @@ export function PipelineDiagram({ f }: { f: FactoryStatus }) {
         </div>
         <Fan side="out" />
         <div className="grid min-w-0 flex-1 grid-rows-3 gap-2.5">
-          <Lane type="bug">
+          <Lane type="bug" locale={locale}>
             {node("bug", "reproduce", "workspace")}
             <Arrow />
             {node("bug", "implement", "workspace")}
@@ -331,7 +337,7 @@ export function PipelineDiagram({ f }: { f: FactoryStatus }) {
               <Revise count={revising("bug")} />
             </div>
           </Lane>
-          <Lane type="feature">
+          <Lane type="feature" locale={locale}>
             {node("feature", "analyze", "agent")}
             <Arrow />
             {node("feature", "implement", "workspace")}
@@ -341,7 +347,7 @@ export function PipelineDiagram({ f }: { f: FactoryStatus }) {
               <Revise count={revising("feature")} />
             </div>
           </Lane>
-          <Lane type="docs">
+          <Lane type="docs" locale={locale}>
             {node("docs", "implement", "workspace", "flex-[2]")}
             <Arrow dashed />
             {node("docs", "review", "checks", "flex-1")}

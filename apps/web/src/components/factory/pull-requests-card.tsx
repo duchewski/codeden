@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { GitPullRequest } from "lucide-react";
 import { StatusDot } from "@/components/common/status-dot";
 import { cn } from "@/lib/utils";
+import type { Locale } from "@/stores/locale";
 import { PR_STATE_LABEL } from "./meta";
 
 /**
@@ -13,9 +14,11 @@ import { PR_STATE_LABEL } from "./meta";
 export function PullRequestsCard({
   projectId,
   pullRequests,
+  locale,
 }: {
   projectId: string;
   pullRequests: FactoryPrEntry[];
+  locale: Locale;
 }) {
   const queued = pullRequests.filter((p) => p.queuePosition !== null).length;
   return (
@@ -41,7 +44,12 @@ export function PullRequestsCard({
       ) : (
         <ol className="space-y-0.5 p-1.5">
           {pullRequests.map((p) => (
-            <PrRow key={`${p.itemId}:${p.pr.number}`} projectId={projectId} entry={p} />
+            <PrRow
+              key={`${p.itemId}:${p.pr.number}`}
+              projectId={projectId}
+              entry={p}
+              locale={locale}
+            />
           ))}
         </ol>
       )}
@@ -49,8 +57,16 @@ export function PullRequestsCard({
   );
 }
 
-function PrRow({ projectId, entry }: { projectId: string; entry: FactoryPrEntry }) {
-  const state = PR_STATE_LABEL[entry.state];
+function PrRow({
+  projectId,
+  entry,
+  locale,
+}: {
+  projectId: string;
+  entry: FactoryPrEntry;
+  locale: Locale;
+}) {
+  const state = PR_STATE_LABEL(locale)[entry.state];
   return (
     <li data-testid="factory-pr" data-state={entry.state}>
       <Link

@@ -124,14 +124,14 @@ function Verdict({ review, item }: { review: ReviewVerdict; item: FactoryItem })
  * it cost.
  */
 export function FactoryItemPage({ projectId, itemId }: { projectId: string; itemId: string }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const project = useProject(projectId);
   const { data, error } = useFactoryItem(projectId, itemId);
   if (error) return <div className="p-8 text-sm text-muted-foreground">{error.message}</div>;
   if (!data || !project) return <Skeleton className="m-6 h-64 rounded-xl" />;
   const { item, cost } = data;
   const cap = capText(cost);
-  const stage = STAGE_LABEL[item.stage];
+  const stage = STAGE_LABEL(locale)[item.stage];
   const step = pipelineStep(item);
   const met = new Map(item.review?.criteria.map((c) => [c.criterion, c]) ?? []);
 
@@ -156,7 +156,7 @@ export function FactoryItemPage({ projectId, itemId }: { projectId: string; item
             <StatusDot tone={stage.tone} /> {stage.label}
             {item.type && (
               <span className="text-muted-foreground">
-                · {TYPE_LABEL[item.type]} pipeline · {stepLabel(step, item.type)}
+                · {TYPE_LABEL(locale)[item.type]} pipeline · {stepLabel(step, item.type)}
               </span>
             )}
           </span>
@@ -186,7 +186,7 @@ export function FactoryItemPage({ projectId, itemId }: { projectId: string; item
                 {item.summary || item.title}
               </p>
             </section>
-            <InvestigationCard item={item} />
+            <InvestigationCard item={item} locale={locale} />
             {item.acceptanceCriteria.length > 0 && (
               <section>
                 <SectionLabel className="mb-2">{t("factory.item.section.acceptance")}</SectionLabel>
@@ -238,7 +238,7 @@ export function FactoryItemPage({ projectId, itemId }: { projectId: string; item
                     data-testid="item-checks"
                   >
                     {item.checks.map((c) => (
-                      <CheckRow key={c.name} check={c} />
+                      <CheckRow key={c.name} check={c} locale={locale} />
                     ))}
                   </div>
                 )}
@@ -254,13 +254,13 @@ export function FactoryItemPage({ projectId, itemId }: { projectId: string; item
             <FollowUps item={item} projectId={projectId} mode={project.autonomyMode} />
           </div>
           <aside className="space-y-3 rounded-xl border border-border bg-card p-4 self-start">
-            <ItemActions item={item} projectId={projectId} />
+            <ItemActions item={item} projectId={projectId} locale={locale} />
             <Fact label={t("factory.item.fact.source")}>
-              {SOURCE_LABEL[item.source]}
+              {SOURCE_LABEL(locale)[item.source]}
               {item.area && ` · ${item.area.replace("_", " ")}`}
             </Fact>
             <Fact label={t("factory.item.fact.pipeline")}>
-              {item.type ? TYPE_LABEL[item.type] : t("factory.item.fact.notClassified")}
+              {item.type ? TYPE_LABEL(locale)[item.type] : t("factory.item.fact.notClassified")}
               {item.classification && (
                 <span className="text-muted-foreground"> · by {item.classification.by}</span>
               )}

@@ -5,9 +5,7 @@ const locales = SUPPORTED_LOCALES;
 
 /** Extract {placeholder} names from a translation string. */
 function placeholders(text: string): string[] {
-  return [...text.matchAll(/\{(\w+)\}/g)]
-    .map((m) => m[1] ?? "")
-    .sort();
+  return [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1] ?? "").sort();
 }
 
 describe("translations", () => {
@@ -69,7 +67,9 @@ describe("translations", () => {
     for (const [key, enValue] of Object.entries(translations.en)) {
       const expected = placeholders(enValue);
       for (const locale of locales.slice(1)) {
-        expect(placeholders(translations[locale][key] ?? ""), `${key} / ${locale}`).toEqual(expected);
+        expect(placeholders(translations[locale][key] ?? ""), `${key} / ${locale}`).toEqual(
+          expected,
+        );
       }
     }
   });
